@@ -1,4 +1,5 @@
 import {KEY, RUNNER_ID} from './host.mjs';
+import {hasSavedS8, isOldWriter, sameReply} from './startup.mjs';
 
 const clone = structuredClone;
 export const flatten = tree => tree.flatMap(x => x.type === 'folder' ? x.scripts : [x]);
@@ -55,17 +56,18 @@ export function transitionService({host,store,assets,helper,common,access,readSa
     function verifyStart(p, token) {
         host.assertHere(token); checkIdle();
         const now=describe(host.getContext(),store);
-        if (p.last!==now.last || p.lastText!==now.lastText || p.count!==now.count || p.lastSwipe!==now.lastSwipe || p.floor!==now.floor || p.digest!==now.digest)
+        if (p.last!==now.last || p.lastText!==now.lastText || p.count!==now.count || p.lastSwipe!==now.lastSwipe || p.floor!==now.floor || p.swipe!==now.swipe || p.digest!==now.digest)
             throw Error('预览后的消息或快照已改变，请重新预览。');
     }
-    async function configure(verify, journal) {
+    async function configure(verify, journal, freshOnly) {
         const h=helper(),c=host.getContext(),avatar=host.card(c);
         const trees=h.getScriptTrees({type:'character'}),items=flatten(trees);
-        const isLegacy=x=>x.id!==RUNNER_ID && x.content?.includes('__MVU_STAGE3_BASELINE_V1__') && x.content?.includes('adult_status_v1');
-        const olds=enabledScripts(trees).filter(isLegacy);
+        const olds=enabledScripts(trees).filter(isOldWriter);
+        if(freshOnly && (olds.length || (!host.config(c)?.installed && items.some(isOldWriter))))
+            throw Error('本卡带有旧 S8。请先下载聊天备份，再预览接续。');
         if(olds.length>1) throw Error('这张卡启用了多个旧 S8，请先选定当前写入版本。');
         for(const type of ['global','preset']) {
-            if(enabledScripts(h.getScriptTrees({type})).some(isLegacy)) throw Error('全局或预设中有旧 S8 写入器，需先在该范围停用它。');
+            if(enabledScripts(h.getScriptTrees({type})).some(isOldWriter)) throw Error('全局或预设中有旧 S8 写入器，需先在该范围停用它。');
         }
         const old=olds[0];
         if(old && ![assets.manifest.base.runtime.sha256,assets.compat.runtimeHash].includes(await bytesHash(old.content)))
@@ -73,6 +75,10 @@ export function transitionService({host,store,assets,helper,common,access,readSa
         const installed=items.find(x=>x.id===RUNNER_ID);
         if(installed && !installed.content?.includes('S8_INDEPENDENT_LOADER_V1')) throw Error('安装标识已被其他脚本占用。');
         const cfg=host.config(c);
+        if(freshOnly && cfg?.installed) {
+            if(!cfg.enabled || !installed?.enabled) throw Error('本卡的 S8 运行器已暂停或缺失。请先核对本卡设置。');
+            return;
+        }
         const names=h.getCharWorldbookNames('current'), replacements=new Map();
         let nativeOverride=null;
         const oldEntries=new Map(assets.manifest.entries.map(e=>[e.title,e]));
@@ -90,6 +96,7 @@ export function transitionService({host,store,assets,helper,common,access,readSa
             for(const [id,entry] of Object.entries(book.entries||{})){
                 const known=oldEntries.get(entry.comment);
                 if(!known)continue;
+                if(freshOnly) throw Object.assign(Error('本卡世界书含旧 S8 条目。请下载聊天备份，再预览接续：'+entry.comment),{code:'S8_OLD_BOOK'});
                 const contentHash=await bytesHash(entry.content||'');
                 if(![known.oldHash,...(assets.compat?.entryHashes?.[entry.comment]||[])].includes(contentHash)){
                     if(!old && !cfg?.installed) continue;
@@ -140,19 +147,29 @@ export function transitionService({host,store,assets,helper,common,access,readSa
         h.updateScriptTreesWith(xs=>walk(xs.filter(x=>x.id!==RUNNER_ID),x=>olds.some(o=>o.id===x.id)?{...x,enabled:false}:x).concat(runner),{type:'character'});
         rc.enabled=true; rc.installed=true;
     }
-    async function activate(p) {
+    async function activate(p,{freshOnly=false}={}) {
         if(busy)throw Error('接续正在进行。');busy=true;
         const c=host.getContext(),token=host.identity(c),avatar=host.card(c),journal=[];
         const prevCfg=clone(host.config(c)||null),prevMeta=clone(c.chatMetadata[KEY]||null);
         let saved=false;
         try{
-            verifyStart(p,token);host.suspend(true);
+            const verify=()=>{
+                verifyStart(p,token);
+                if(freshOnly && hasSavedS8(c.chat,c.chatMetadata)) throw Error('发现已有 S8 数据，请下载聊天备份并预览接续。');
+            };
+            verify();host.suspend(true);
             // Verify the selected slot on disk first. No need to regenerate model output.
-            const rows=await readSaved(c,[0,p.floor+1]);verifyStart(p,token);
+            const inspect=freshOnly?(row,i)=>{
+                if(i===0?hasSavedS8([],row.chat_metadata):hasSavedS8([row]))
+                    throw Error('已保存的聊天中有 S8 数据。请重新打开聊天后预览接续。');
+                if(i>0 && !sameReply(row,c.chat[i-1]))
+                    throw Error('已保存的回复与当前页面不一致，请重新打开此聊天再启动。');
+            }:undefined;
+            const rows=await readSaved(c,[0,p.floor+1],inspect);verify();
             if(rows.length!==c.chat.length+1 || (p.floor>=0 && store.digest(store.readSlot(rows[p.floor+1],p.swipe))!==p.digest))
                 throw Error('磁盘档案与预览不同。请先保存聊天并重新预览。');
-            await configure(()=>verifyStart(p,token),journal);
-            verifyStart(p,token);
+            await configure(verify,journal,freshOnly);
+            verify();
             const current=host.select(p.floor>=0?p.floor:-1,undefined,c);
             if(current.m){
                 const m=current.m, i=current.i, sw=current.swipe;

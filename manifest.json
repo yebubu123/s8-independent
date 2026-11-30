@@ -6,6 +6,6 @@
   "js": "index.js",
   "css": "style.css",
   "author": "S8",
-  "version": "1.0.0-preview.1",
+  "version": "1.0.0-preview.2",
   "minimum_client_version": "1.13.0"
 }
