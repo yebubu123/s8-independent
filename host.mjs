@@ -2,7 +2,7 @@
 // in read-only mode for historical panels. Every write verifies the activation.
 export const KEY = 's8_independent_v1';
 export const RUNNER_ID = '9e3ac9f7-e9a8-447a-b384-aa62f43b75f5';
-export function createHost(context, storage, assets, report = () => {}) {
+export function createHost(context, storage, assets, report = () => {}, onSlotChange = () => {}) {
     const suspended = new Set();
     let scheduled = null;
     const card = (c = context()) => c.characters?.[c.characterId]?.avatar;
@@ -68,8 +68,10 @@ export function createHost(context, storage, assets, report = () => {}) {
         return storage.readSlot(m, swipe);
     }
     function patchMessage(m, replacement) {
+        if (m === replacement) return;
         m.extra = replacement.extra;
         if (replacement.swipe_info) m.swipe_info = replacement.swipe_info;
+        onSlotChange();
     }
     function replaceSlot(id, slot, sw) {
         if (!active()) throw Error('这个聊天尚未接续，S8 写入已停止。');

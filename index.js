@@ -15,7 +15,7 @@ const [assets, buttons]=await Promise.all([resource('assets.json'),resource('but
 let status='',preview=null,busy=false,paused=false;
 let legacyBookChat=null;
 function report(text){status=text; const label=document.querySelector('#s8-standalone-status');if(label)label.textContent=text;}
-const host=createHost(ctx,store,assets,report);
+const host=createHost(ctx,store,assets,report,schedulePanels);
 const helper=()=>{
     const api=globalThis.TavernHelper;
     if(!api?.getScriptTrees)throw Error('请先启用酒馆助手和当前角色卡的脚本权限。');
@@ -276,7 +276,7 @@ function mountFrame(slot){
     const bind=host.identity()+'|'+id+'|'+swipe;
     if(slot.firstChild && slot.dataset.bind===bind)return;
     const frame=document.createElement('iframe');frame.title='S8 生理状态面板';frame.loading='lazy';frame.src=new URL('panel.html',base).href;
-    Object.assign(frame.dataset,{s8MessageId:String(id),s8ChatId:String(ctx().chatId),s8SwipeId:String(swipe)});
+    Object.assign(frame.dataset,{s8MessageId:String(id),s8ChatId:String(ctx().chatId),s8SwipeId:String(swipe),s8Card:host.card()});
     frame.onload=()=>{try{const doc=frame.contentDocument;const resize=()=>{frame.style.height=Math.max(90,Math.ceil(doc.body.getBoundingClientRect().height)+12)+'px';};new frame.contentWindow.ResizeObserver(resize).observe(doc.body);resize();}catch{}};
     slot.dataset.bind=bind;slot.replaceChildren(frame);
 }
@@ -285,7 +285,7 @@ function panels(){
     for(const el of document.querySelectorAll('#chat .mes[mesid]')){
         const id=Number(el.getAttribute('mesid')),m=ctx().chat[id],sw=m?.swipe_id??0;
         let slot=el.querySelector('.s8-independent-slot');
-        const hasData=m && !m.is_user && (m.extra?.s8_mvu_v1 || m.swipe_info?.[sw]?.extra?.s8_mvu_v1 ||
+        const hasData=m && !m.is_user && (m.extra?.s8_mvu_v1?.swipes?.[sw] || m.swipe_info?.[sw]?.extra?.s8_mvu_v1?.swipes?.[sw] ||
             (m.variables?.[sw]?.stat_data?.adult_status_v1 && (!ctx().chatMetadata?.[KEY]?.legacySlots || ctx().chatMetadata[KEY].legacySlots[id+'.'+sw])));
         if(!enabled||!hasData){if(slot){observer.unobserve(slot);slot.remove();}continue;}
         if(!slot){slot=document.createElement('section');slot.className='s8-independent-slot';slot.dataset.id=id;el.querySelector('.mes_text')?.after(slot);observer.observe(slot);}

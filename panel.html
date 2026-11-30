@@ -178,6 +178,20 @@
 
 
 #adultEditor{width:min(520px,92vw);max-height:86vh;overflow:auto;border:1px solid #dcd6ef;border-radius:20px;padding:24px;background:#faf9fd;color:#333;font:14px/1.7 system-ui;box-shadow:0 16px 60px #30204033}#adultEditor::backdrop{background:#25203066}#adultEditor label{display:block;margin:14px 0 5px;font-weight:600}#adultEditor input,#adultEditor select,#adultEditor textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #dcd6ef;border-radius:9px;font:inherit;background:white;color:#333}#adultEditor textarea{min-height:90px}#adultEditor button{padding:9px 15px;margin:10px 8px 0 0;border:1px solid #dcd6ef;border-radius:10px;cursor:pointer}#adultEditor .adult-editor-save{background:#7758df;color:white}#adultEditor [hidden]{display:none!important}#adultEditor p{font-size:13px;color:#6d637f}
+dialog#adultEditor.simple-editor{box-sizing:border-box;width:min(640px,94vw);max-height:88vh;padding:22px;border:1px solid #c6d7e5;border-radius:18px;background:#f7fafc;color:#243544;box-shadow:0 18px 70px #142b4440;font:14px/1.6 system-ui,sans-serif;overflow:auto}
+dialog#adultEditor.simple-editor::backdrop{background:#172b4566;backdrop-filter:blur(3px)}
+#adultEditor.simple-editor *{box-sizing:border-box}#adultEditor.simple-editor .se-head,#adultEditor.simple-editor .se-tabs,#adultEditor.simple-editor .se-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#adultEditor.simple-editor .se-head{justify-content:space-between}#adultEditor.simple-editor h3{margin:0;font-size:21px}#adultEditor.simple-editor h4{margin:0 0 4px}
+#adultEditor.simple-editor button{border:1px solid #c4d2de;background:white;color:#28475e;border-radius:9px;padding:9px 13px;cursor:pointer;font:inherit}
+#adultEditor.simple-editor button:disabled{opacity:.5;cursor:default}#adultEditor.simple-editor button[aria-pressed=true],#adultEditor.simple-editor .se-primary{background:#216c78;color:white;border-color:#216c78}
+#adultEditor.simple-editor .se-muted,#adultEditor.simple-editor small{color:#617586;font-size:12px}#adultEditor.simple-editor .se-status{background:#edf3f7;border-radius:9px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+#adultEditor.simple-editor .se-field{display:block;margin:14px 0}#adultEditor.simple-editor .se-field>span{display:block;margin-bottom:6px;font-weight:600}
+#adultEditor.simple-editor input,#adultEditor.simple-editor select,#adultEditor.simple-editor textarea{width:100%;padding:10px;border:1px solid #bbccda;border-radius:9px;background:white;color:#243544;font:inherit}
+#adultEditor.simple-editor textarea{resize:vertical}#adultEditor.simple-editor .se-review{padding:15px;margin:14px 0;background:white;border:1px solid #d7e0e7;border-radius:12px}
+#adultEditor.simple-editor .se-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}#adultEditor.simple-editor .se-pair>div{padding:10px;background:#f1f5f8;border-radius:8px;overflow-wrap:anywhere}
+#adultEditor.simple-editor .se-pair p{white-space:pre-wrap;margin:7px 0}#adultEditor.simple-editor .se-footer{margin-top:18px;padding-top:12px;border-top:1px solid #d7e0e7}
+@media(max-width:480px){dialog#adultEditor.simple-editor{padding:15px}#adultEditor.simple-editor .se-pair{grid-template-columns:1fr}#adultEditor.simple-editor .se-tabs{gap:5px}#adultEditor.simple-editor button{padding:8px 10px}}
+
 </style>
 
 <script>
@@ -186,7 +200,7 @@
   if (!container) { console.error('[生理状态面板] 找不到 #mvu-adult-panel。'); return; }
 
   var ROOT_NS = 'adult_status_v1';
-  var POLL_MS = 1500;
+  var POLL_MS = 5000;
   var INITIAL_TIMEOUT_MS = 5000;
   var LS_THEME = 'mvu_adult_panel_theme';
   var LS_OPEN = 'mvu_adult_panel_open';
@@ -213,6 +227,9 @@
   // 双引号用常量拼出：源文件里不出现该字符，避免显示处理后引号被破坏
   var Q = String.fromCharCode(34);
   var Mvu = null, getMsgId = null, lastSig = null, pollTimer = null, eventHandles = [], initTried = false;
+  var disposed = false, lifecycleHandles = [], readyTimer = null, finishReady = null;
+  var renderTimer = null, renderUsesRaf = false, inViewport = true, viewportObserver = null;
+  var pollSig = null;
 
   var historyOpen = false;
   var viewFloor = null, activeProfile = '', detailState = Object.create(null);
@@ -281,6 +298,7 @@
   var MY_TOKEN = String(Date.now()) + '-' + Math.random();
   var prev = window[INSTANCE_KEY];
   if (prev && prev.token && typeof prev.cleanup === 'function') { try { prev.cleanup(); } catch (e) {} }
+  window[INSTANCE_KEY] = { token: MY_TOKEN, cleanup: cleanup };
 
   // 转义：不能用实体字面量（会被酒馆显示处理提前解码改坏源码），实体用 fromCharCode 拼
   var ENT_RE = /[&<>"']/g;
@@ -344,6 +362,9 @@
     var f = window.frameElement;
     if (!f || !f.dataset || f.dataset.s8ChatId === undefined) return;
     var c = window.parent.SillyTavern.getContext();
+    if (f.dataset.s8Card !== undefined && window.parent.S8Independent?.card?.(c) !== f.dataset.s8Card) {
+      throw new Error('S8 面板所属角色卡已切换，请重新打开当前楼层。');
+    }
     if (String(c.chatId) !== f.dataset.s8ChatId) throw new Error('S8 面板所属聊天已切换，请重新打开当前楼层。');
     var m = c.chat[Number(f.dataset.s8MessageId)];
     if (f.dataset.s8SwipeId !== undefined && (!m || String(m.swipe_id ?? 0) !== f.dataset.s8SwipeId)) {
@@ -352,13 +373,27 @@
   }
   function panelApi() {
     var host = window.parent.S8Independent;
-    if (host && typeof host.getVariables === 'function') {
-      return {getMvuData: function(scope) { assertFrameBinding(); return host.getVariables(scope); }, events: window.parent.S8Mvu && window.parent.S8Mvu.events};
+    var own = readyRunner();
+    if (!host || typeof host.getVariables !== 'function') return null;
+    if (cachedHost !== host || cachedRunner !== own) {
+      cachedHost = host;
+      cachedRunner = own;
+      cachedApi = {
+        getMvuData: function(scope) { assertFrameBinding(); return host.getVariables(scope); },
+        events: own && own.events
+      };
     }
+    return cachedApi;
+  }
+  var cachedHost, cachedRunner, cachedApi;
+  function readyRunner() {
     var own = window.parent.S8Mvu;
-    return own && typeof own.getMvuData === 'function' ? {
-      getMvuData: function(scope) { assertFrameBinding(); return own.getMvuData(scope); }, events: own.events
-    } : null;
+    if (!own || typeof own.getMvuData !== 'function') return null;
+    if (typeof own.__mvuS8Owner === 'string') {
+      var status = window.parent.__S8_INDEPENDENT_LIFECYCLE__;
+      if (!status || status.status !== 'ready' || status.ownerId !== own.__mvuS8Owner) return null;
+    }
+    return own;
   }
   function getCurrentMessageId() {
     var frame = window.frameElement, row = frame && frame.closest('[mesid]');
@@ -374,16 +409,75 @@
   }
   function eventEmit(name, payload) {
     assertFrameBinding();
+    if (!readyRunner()) throw new Error('S8 编辑运行器尚未就绪，请稍后重新打开编辑。');
     return window.parent.SillyTavern.getContext().eventSource.emit(name, payload);
   }
-  async function waitForMvuReady() {
-    var end = Date.now() + INITIAL_TIMEOUT_MS;
-    do {
-      if (panelApi()) return null;
-      await new Promise(function (resolve) { setTimeout(resolve, 100); });
-    } while (Date.now() < end);
-    return 'S8 独立运行器暂未连接。';
+  function readyMvu() {
+    return panelApi();
   }
+function showPanelDialog(dialog) {
+  const frame = window.frameElement;
+  if (!frame) { dialog.showModal(); return; }
+  const parentWindow = frame.ownerDocument.defaultView;
+  function fit() {
+    const rect = frame.getBoundingClientRect();
+    const scale = frame.offsetHeight ? rect.height / frame.offsetHeight : 1;
+    if (!(scale > 0)) return 0;
+    let top = Math.max(0, rect.top), bottom = Math.min(parentWindow.innerHeight, rect.bottom);
+    for (let p = frame.parentElement; p; p = p.parentElement) {
+      if (!/^(auto|scroll|hidden|clip|overlay)$/.test(parentWindow.getComputedStyle(p).overflowY)) continue;
+      const r = p.getBoundingClientRect();
+      top = Math.max(top, r.top + p.clientTop);
+      bottom = Math.min(bottom, r.top + p.clientTop + p.clientHeight);
+    }
+    const height = Math.max(0, (bottom - top) / scale);
+    if (height > 24) Object.assign(dialog.style, {
+      position: 'fixed', top: Math.max(0,(top - rect.top) / scale - frame.clientTop + 8) + 'px',
+      bottom: 'auto', marginBlock: '0', maxHeight: (height - 16) + 'px', overflowY: 'auto'
+    });
+    return height;
+  }
+  if (fit() < Math.min(320, parentWindow.innerHeight / 2)) {
+    frame.scrollIntoView({block:'start', inline:'nearest', behavior:'instant'});
+    fit();
+  }
+  dialog.showModal();
+  parentWindow.addEventListener('scroll', fit, true);
+  parentWindow.addEventListener('resize', fit);
+  function cleanup() {
+    parentWindow.removeEventListener('scroll', fit, true);
+    parentWindow.removeEventListener('resize', fit);
+    window.removeEventListener('pagehide', cleanup);
+  }
+  dialog.addEventListener('close', cleanup, {once:true});
+  window.addEventListener('pagehide', cleanup, {once:true});
+}
+  function isCurrent() {
+    return !disposed && window[INSTANCE_KEY] && window[INSTANCE_KEY].token === MY_TOKEN;
+  }
+  function waitForMvuReady() {
+    return new Promise(function (resolve) {
+      var deadline = Date.now() + INITIAL_TIMEOUT_MS;
+      function finish(reason) {
+        if (readyTimer !== null) { clearTimeout(readyTimer); readyTimer = null; }
+        if (finishReady === finish) finishReady = null;
+        resolve(reason);
+      }
+      function check() {
+        readyTimer = null;
+        if (!isCurrent()) { finish('面板已释放'); return; }
+        if (readyMvu()) { finish(null); return; }
+        if (Date.now() >= deadline) {
+          finish('MVU 未就绪：等待 ' + INITIAL_TIMEOUT_MS + 'ms 后仍无可用接口');
+          return;
+        }
+        readyTimer = setTimeout(check, Math.min(100, deadline - Date.now()));
+      }
+      finishReady = finish;
+      check();
+    });
+  }
+
   function isEligibleAge(r) { return !!r && Number.isInteger(r.age) && r.age >=16; }
   function readStatus() {
     var messageId;
@@ -528,16 +622,22 @@
     return new Promise(function(resolve,reject) {
       if(typeof eventOn !== 'function' || typeof eventEmit !== 'function') { reject(new Error('编辑桥接接口不可用')); return; }
       var id = crypto.randomUUID(), handle, timer;
-      function stop() { clearTimeout(timer); if(handle && typeof handle.stop === 'function') handle.stop(); }
-      handle = eventOn('s8-independent:adult_status_v1.editor.response.v1',function(reply) {
+      var responseName = 's8-independent:adult_status_v1.editor.response.v1';
+      function stop() {
+        clearTimeout(timer);
+        try { if(typeof eventRemoveListener === 'function') eventRemoveListener(responseName,responseHandler); } catch(e) {}
+        try { if(handle && typeof handle.stop === 'function') handle.stop(); } catch(e) {}
+      }
+      function responseHandler(reply) {
         if(!reply || reply.requestId !== id) return;
         stop(); if(reply.ok) resolve(reply); else reject(new Error(reply.error || '操作失败'));
-      });
-      timer=setTimeout(function(){stop();reject(new Error('未收到保存确认。请关闭后检查当前资料，不要重复提交；确认已启用配套03脚本。'));},15000);
-      Promise.resolve(eventEmit('s8-independent:adult_status_v1.editor.request.v1',Object.assign({requestId:id},payload))).catch(function(e){stop();reject(e);});
+      }
+      handle = eventOn(responseName,responseHandler);
+      timer=setTimeout(function(){stop();reject(new Error('S8 编辑运行器尚未回执。请重新打开核对当前资料，再决定是否重试。'));},15000);
+      try { Promise.resolve(eventEmit('s8-independent:adult_status_v1.editor.request.v1',Object.assign({requestId:id},payload))).catch(function(e){stop();reject(e);}); } catch(e) { stop(); reject(e); }
     });
   }
-  async function openAdultEditor() {
+  async function openAdultEditorAdvanced() {
     if(document.getElementById('adultEditor')) return;
     var dialog=document.createElement('dialog'); dialog.id='adultEditor';
     function el(tag,text,parent) {var e=document.createElement(tag);if(text)e.textContent=text;(parent||dialog).appendChild(e);return e;}
@@ -546,7 +646,7 @@
     el('p','修改当前档案的资料，不改聊天正文。历史快照只读。');
     var status=el('p','正在读取…'); status.setAttribute('role','status');
     var close=el('button','关闭'), session=null, submitting=false, usable=true;
-    document.body.appendChild(dialog);dialog.showModal();
+    document.body.appendChild(dialog);showPanelDialog(dialog);
     close.onclick=function(){if(!submitting)dialog.close();};
     dialog.addEventListener('cancel',function(e){if(submitting)e.preventDefault();});
     dialog.addEventListener('close',function(){usable=false;if(session)adultEditRpc({action:'cancel',token:session.token}).catch(function(){});dialog.remove();});
@@ -743,6 +843,239 @@
     }catch(e){status.textContent=e.message;}
   }
 
+  async function openAdultEditor() {
+    if(document.getElementById('adultEditor'))return;
+    const dialog=document.createElement('dialog');dialog.id='adultEditor';dialog.classList.add('simple-editor');
+    const node=(tag,text,parent=dialog)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.appendChild(e);return e;};
+    const header=node('div',null);header.className='se-head';
+    node('h3','编辑当前资料',header);const close=node('button','关闭',header);
+    const scope=node('p','读取中…');scope.className='se-muted';
+    const tabs=node('div',null);tabs.className='se-tabs';
+    const editTab=node('button','修改资料',tabs),pendingTab=node('button','待处理事项',tabs),resume=node('button','恢复后续计算',tabs),advanced=node('button','其他工具',tabs);
+    const status=node('p','');status.setAttribute('role','status');status.className='se-status';
+    const content=node('div',null),footer=node('div',null);footer.className='se-footer';
+    const reload=node('button','重新读取当前资料',footer);
+    let session=null,busy=false,dead=false,dirty=false,page='edit',selected=typeof activeProfile==='string'?activeProfile:'',operation='body',uncertain=false;
+    const cancelSession=()=>{if(session)adultEditRpc({action:'cancel',token:session.token}).catch(()=>{});session=null;};
+    const lock=state=>{busy=state;dialog.querySelectorAll('button,input,textarea,select').forEach(e=>{e.disabled=state;});};
+    function leave(){if(busy)return;if(dirty&&!window.confirm('有尚未保存的输入，确定放弃吗？'))return;dialog.close();}
+    close.onclick=leave;
+    dialog.addEventListener('cancel',e=>{e.preventDefault();leave();});
+    dialog.addEventListener('close',()=>{dead=true;cancelSession();dialog.remove();});
+    document.body.appendChild(dialog);showPanelDialog(dialog);
+    async function load(message){
+      cancelSession();lock(true);
+      try{
+        const opened=await adultEditRpc({action:'open',messageId:getMsgId()});
+        if(dead){adultEditRpc({action:'cancel',token:opened.token}).catch(()=>{});return;}
+        session=opened;dirty=false;uncertain=false;scope.textContent='仅修改当前回复 · 第 '+session.messageId+' 层 · 回复版本 '+(session.swipe+1)+'。不改正文或旧楼层。';
+        status.textContent=message||'直接改当前资料不需要核对旧来源。';draw();
+      }catch(e){status.textContent=e.message;}
+      finally{lock(false);}
+    }
+    async function submit(payload,successPage=page){
+      if(busy||!session||uncertain)return;
+      lock(true);status.textContent='正在保存…';
+      try{
+        const r=await adultEditRpc(Object.assign({token:session.token},payload));
+        if(dead)return;
+        dirty=false;page=successPage;lastSig=null;render();
+        await load(r.reason||'已保存');
+      }catch(e){
+        status.textContent=e.message+' 输入仍保留。请先核对当前结果，再重新读取；不要连续提交。';
+        uncertain=true;
+      }finally{lock(false);if(uncertain)content.querySelectorAll('button').forEach(e=>e.disabled=true);}
+    }
+    reload.onclick=()=>{if(!busy&&(!dirty||window.confirm('重新读取会放弃未保存的输入，继续吗？')))load();};
+    const selectPage=p=>{if(busy||dirty&&!window.confirm('切换页面会放弃未保存输入，继续吗？'))return;dirty=false;page=p;draw();};
+    editTab.onclick=()=>selectPage('edit');pendingTab.onclick=()=>selectPage('pending');
+    resume.onclick=()=>{
+      if(busy||dirty&&!window.confirm('进入修复会放弃未保存输入，继续吗？'))return;
+      cancelSession();dead=true;dialog.remove();openAdultResumeEditor();
+    };
+    advanced.onclick=()=>{
+      if(busy||dirty&&!window.confirm('进入高级修复会放弃未保存输入，继续吗？'))return;
+      cancelSession();dead=true;dialog.remove();openAdultEditorAdvanced();
+    };
+    const field=(label,tag='input',parent=content)=>{const wrap=node('label',null,parent);wrap.className='se-field';node('span',label,wrap);return node(tag,null,wrap);};
+    function draw(){
+      content.replaceChildren();if(!session)return;
+      editTab.setAttribute('aria-pressed',String(page==='edit'));pendingTab.setAttribute('aria-pressed',String(page==='pending'));
+      const receipts=session.simplePending||[];
+      pendingTab.textContent='待处理事项'+(receipts.length?' · '+receipts.reduce((n,r)=>n+r.count,0):'');
+      if(page==='pending'){
+        if(!receipts.length){node('p','没有需要处理的旧人工修改。',content);return;}
+        node('p','旧修改不会自动覆盖现在。结束旧修改不等于补齐计算依据。',content).className='se-muted';
+        for(const receipt of receipts)for(const fact of receipt.facts){
+          const card=node('section',null,content);card.className='se-review';
+          const rec=(session.currentRecords||[]).find(r=>r.id===fact.recordId);
+          const kind=fact.edit?.kind,labels={body:'身体状况',dose:'服药资料',dose_new:'新增服药',cycle_baseline:'周期基准',repair_facts:'补充资料'};
+          node('h4',(rec?.name||fact.recordId)+' · '+(labels[kind]||'旧资料'),card);
+          node('small','来源：第 '+receipt.originMessageId+' 层',card);
+          const pair=node('div',null,card);pair.className='se-pair';
+          const old=node('div',null,pair),current=node('div',null,pair);
+          node('strong','旧修改',old);node('p',describe(fact.edit),old);
+          node('strong','当前内容',current);
+          const d=rec?.doses.find(d=>d.id===fact.edit?.doseId);
+          node('p',kind==='body'?rec?.bodyStatus||'暂无描述':d?('服药时间：'+(d.at||'未知')+'；'+(d.confirmed?'已确认':'未确认')):'请在高级修复查看关联字段；不会自动恢复整条档案。',current);
+          const actions=node('div',null,card);actions.className='se-actions';
+          const keep=node('button','保留当前，不应用旧修改',actions);
+          const use=node('button','采用旧修改',actions),later=node('button','稍后处理',actions);
+          keep.onclick=()=>{if(window.confirm('保留当前资料，结束这条旧修改？不会改变任何计算值。'))submit({action:'dismissPending',receiptId:receipt.id,selectedKeys:[fact.key]},'pending');};
+          use.disabled=!rec;
+          use.onclick=()=>{if(!rec){status.textContent='此入口没有可编辑的对应档案。';return;}if(window.confirm('确定用这条旧修改替换对应的当前资料？旧来源仍需通过核对。'))submit({action:'applyPendingCurrent',receiptId:receipt.id,selectedKeys:[fact.key]},'pending');};
+          later.onclick=()=>{status.textContent='暂时保留这条待办，未改数据。';selectPage('edit');};
+        }
+        return;
+      }
+      const records=session.currentRecords||[];
+      if(!records.length){node('p','当前没有可直接编辑的适用档案。历史资料请到高级修复查看。',content);return;}
+      if(!records.some(r=>r.id===selected))selected=records[0].id;
+      const chooser=field('角色','select');for(const r of records){const o=node('option',r.name,chooser);o.value=r.id;}chooser.value=selected;
+      chooser.onchange=()=>{if(dirty&&!window.confirm('切换角色会放弃未保存输入，继续吗？')){chooser.value=selected;return;}selected=chooser.value;dirty=false;operation='body';draw();};
+      const r=records.find(x=>x.id===selected);
+      node('p','剧情时间：'+(r.narrativeDatetime||'未记录')+' · 周期日：'+(r.cycleDay??'未知')+' · 累计：'+(r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%'),content).className='se-muted';
+      const type=field('要修改的内容','select');
+      const opts=[['body','身体状况描述'],...r.doses.map(d=>['dose:'+d.id,'服药：'+d.name]),['dose_new','补记一条服药']];
+      for(const [v,label]of opts){const o=node('option',label,type);o.value=v;}if(!opts.some(x=>x[0]===operation))operation='body';type.value=operation;
+      type.onchange=()=>{if(dirty&&!window.confirm('切换内容会放弃未保存输入，继续吗？')){type.value=operation;return;}operation=type.value;dirty=false;draw();};
+      let body,time,zone,confirmed;
+      if(operation==='body'){
+        body=field('当前描述','textarea');body.value=r.bodyStatus;body.rows=5;body.maxLength=2000;body.oninput=()=>dirty=true;
+        node('p','只更新这段描述，不改周期或累计值。',content).className='se-muted';
+      }else{
+        const dose=r.doses.find(d=>'dose:'+d.id===operation);
+        time=field('服药的剧情日期与时间');time.type='datetime-local';time.step='1';
+        zone=field('剧情时区（沿用记录，不使用电脑时区）');
+        const at=dose?.at||'',match=(at||r.narrativeDatetime).match(/(Z|[+-]\d{2}:\d{2})$/);
+        time.value=at.replace(/(Z|[+-]\d{2}:\d{2})$/,'');zone.value=match?match[1]:'';
+        confirmed=field('这条服药资料','select');
+        for(const [v,label]of [['yes','我确认发生过'],['no','尚不能确认']]){const o=node('option',label,confirmed);o.value=v;}
+        confirmed.value=dose?.confirmed?'yes':'no';
+        for(const e of [time,zone,confirmed])e.oninput=e.onchange=()=>dirty=true;
+        node('p','保存后按现有规则核对、重算。缺少其他依据时会明确提示，不会把未知清成0。',content).className='se-muted';
+      }
+      const actions=node('div',null,content);actions.className='se-actions';
+      const save=node('button','保存修改',actions);save.className='se-primary';
+      const reset=node('button','取消本次输入',actions);
+      reset.onclick=()=>{dirty=false;draw();status.textContent='已取消未保存输入，数据没有变化。';};
+      save.onclick=()=>{
+        let edit={kind:'body',value:body?.value};
+        if(operation==='body'&&(!body.value.trim()||body.value.length>2000)){status.textContent='请填写1–2000字的描述，尚未提交。';return;}
+        if(operation!=='body'){
+          const at=time.value?(time.value.length===16?time.value+':00':time.value)+zone.value.trim():null;
+          if(time.value&&!/^(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(zone.value.trim())){status.textContent='请填写剧情时区，例如 +08:00。';return;}
+          edit={kind:operation==='dose_new'?'dose_new':'dose',at,confirmed:confirmed.value==='yes'};
+          if(edit.kind==='dose')edit.doseId=operation.slice(5);
+          if(!window.confirm('保存这条服药资料，并按现有规则核对关联结果？'))return;
+        }
+        submit({action:'saveCurrent',recordId:selected,edit});
+      };
+      node('p','当前起点接续请用“恢复后续计算”；周期纠正、历史恢复在“其他工具”。此处不直接改累计概率。',content).className='se-muted';
+    }
+    function describe(edit){
+      if(edit?.kind==='body')return String(edit.value||'');
+      if(['dose','dose_new'].includes(edit?.kind))return '服药时间：'+(edit.at||'未知')+'；'+(edit.confirmed?'已确认':'未确认');
+      if(edit?.kind==='cycle_baseline')return '周期日：'+edit.cycleDay+'；剧情时间：'+(edit.at||'未知');
+      return '较复杂的旧资料，建议在高级修复中逐项查看。';
+    }
+    await load();
+  }
+
+// Production UI: uses the existing scoped RPC service, never a demo snapshot.
+async function openAdultResumeEditor() {
+  if(document.getElementById('adultEditor'))return;
+  const d=document.createElement('dialog');d.id='adultEditor';d.className='simple-editor';
+  const el=(tag,text,parent=d)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.appendChild(e);return e;};
+  const head=el('div',null);head.className='se-head';const title=el('h3','恢复后续计算',head),close=el('button','关闭',head);
+  const step=el('p','读取当前回复…');step.className='se-muted';
+  const body=el('section'),status=el('p');status.className='se-status';status.setAttribute('role','status');
+  const footer=el('div');footer.className='se-actions se-footer';
+  const back=el('button','返回编辑',footer),save=el('button','预览结果',footer);save.className='se-primary';
+  let session=null,preview=null,request=null,selected=typeof activeProfile==='string'?activeProfile:'',busy=false,dead=false,dirty=false,stage='form';
+  const cancel=()=>{if(session)adultEditRpc({action:'cancel',token:session.token}).catch(()=>{});session=null;};
+  function leave(next){if(busy)return;if(dirty&&!confirm('放弃尚未保存的输入或预览？'))return;dead=true;cancel();d.close();d.remove();if(next)next();}
+  close.onclick=()=>leave();back.onclick=()=>leave(openAdultEditor);
+  d.addEventListener('cancel',e=>{e.preventDefault();leave();});
+  body.addEventListener('input',()=>{if(stage==='form'){dirty=true;status.textContent='';}});
+  body.addEventListener('change',()=>{if(stage==='form'){dirty=true;status.textContent='';}});
+  const field=(text,type='text',value='')=>{const label=el('label',null,body);label.className='se-field';el('span',text,label);const input=el(type==='select'?'select':'input',null,label);if(type!=='select')input.type=type;input.value=value;return input;};
+  function records(){const ids=new Set((session.currentRecords||[]).map(x=>x.id));return (session.recoveryRecords||[]).filter(x=>ids.has(x.id));}
+  function form(){
+    stage='form';preview=null;body.replaceChildren();step.textContent='1 / 3 · 确认当前资料，不回改旧正文';save.textContent='预览结果';save.hidden=false;save.disabled=false;back.textContent='返回编辑';back.onclick=()=>leave(openAdultEditor);
+    const rs=records();if(!rs.length){status.textContent='没有可接续的18岁以上正式档案。';save.disabled=true;return;}
+    if(!rs.some(x=>x.id===selected))selected=rs[0].id;
+    const chooser=field('角色','select');rs.forEach(r=>{const o=el('option',r.name,chooser);o.value=r.id;});chooser.value=selected;
+    chooser.onchange=()=>{if(dirty&&!confirm('切换角色会放弃尚未保存的输入，继续吗？')){chooser.value=selected;return;}selected=chooser.value;request=null;dirty=false;form();};
+    const r=rs.find(x=>x.id===selected);
+    el('p','剧情时刻：'+(r.narrativeDatetime||'未知')+' · 保留累计：'+(r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%'),body).className='se-muted';
+    if(['已孕','产后'].includes(r.pregnancyStatus)){status.textContent='当前是'+r.pregnancyStatus+'，不能通过普通周期接续改成未孕。请返回编辑查看对应资料。';save.disabled=true;return;}
+    const day=field('确认当前周期日（1–28）','number',request?.cycleDay??r.cycleDay??'');day.min='1';day.max='28';day.step='1';
+    const state=field('当前妊娠状态','select');
+    [['','请选择'],['未孕','我确认当前未孕'],['unknown','仍未知（可能继续阻止衰减）']].forEach(([v,t])=>{const o=el('option',t,state);o.value=v;});
+    state.value=request?(request.pregnancyStatus??'unknown'):'';
+    const date=field('最后风险事件的剧情时间','datetime-local',(request?.lastHighRiskAt??r.lastHighRiskDate??'').replace(/(Z|[+-]\d{2}:\d{2})$/,''));date.step='1';
+    const offset=field('剧情时区','text',(request?.lastHighRiskAt||r.lastHighRiskDate||r.narrativeDatetime||'').match(/(Z|[+-]\d{2}:\d{2})$/)?.[1]||'');
+    const noRisk=field('累计为0且确无待计衰减的历史风险时，才勾选','checkbox');noRisk.style.width='auto';noRisk.checked=request?.noPriorRiskConfirmed===true;
+    const windowStart=field('若最近风险在48小时内：窗口开始的剧情时间','datetime-local',request?.openWindow?.startAt?.replace(/(Z|[+-]\d{2}:\d{2})$/,'')||'');windowStart.step='1';
+    const maximum=field('该窗口已计入的最大贡献（0–30）','number',request?.openWindow?.maximum??'');maximum.min='0';maximum.max='30';maximum.step='any';
+    function windowVisibility(){const at=date.value?date.value+offset.value:null;const delta=Date.parse(r.narrativeDatetime)-Date.parse(at);const needed=Number.isFinite(delta)&&delta>=0&&delta<=48*3600000;windowStart.parentElement.hidden=maximum.parentElement.hidden=!needed;}
+    [date,offset].forEach(x=>x.addEventListener('input',windowVisibility));windowVisibility();
+    const ack=field('我确认以上资料，将当前累计作为接续起点；不代表旧历史已核算正确','checkbox');ack.style.width='auto';ack.checked=request?.acknowledge===true;
+    el('p','不直接改累计值，不补算更早的服药修正。未孕只是当前状态，不锁定后续结算。预览不保存。',body).className='se-muted';
+    save.onclick=async()=>{
+      if(busy||!session)return;
+      try{
+        if(!state.value)throw Error('请选择当前妊娠状态。');
+        if(!day.value||!Number.isInteger(+day.value)||+day.value<1||+day.value>28)throw Error('周期日必须是1–28的整数。');
+        if(!ack.checked)throw Error('请确认人工接续起点。');
+        if(!/^(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(offset.value.trim()))throw Error('请填写有效剧情时区。');
+        const iso=x=>x.value?(x.value.length===16?x.value+':00':x.value)+offset.value.trim():null;
+        let window=null;if(!windowStart.parentElement.hidden){if(!windowStart.value||maximum.value==='')throw Error('最近48小时窗口仍开放，请补齐开始时刻及已计最大贡献。');window={startAt:iso(windowStart),maximum:Number(maximum.value)};}
+        request={mode:'resume',cycleDay:+day.value,pregnancyStatus:state.value==='unknown'?null:state.value,lastHighRiskAt:iso(date),noPriorRiskConfirmed:noRisk.checked,openWindow:window,acknowledge:true,evidence:'用户在面板确认当前周期日、妊娠状态及风险时点，接受当前累计为人工接续起点；不证明更早历史正确。'};
+        busy=true;save.disabled=true;close.disabled=true;back.disabled=true;body.querySelectorAll('input,select').forEach(e=>e.disabled=true);
+        preview=await adultEditRpc({action:'previewRecovery',token:session.token,recordId:selected,request});
+        if(!dead)showPreview();
+      }catch(e){status.textContent=e.message+' 未提交保存。';}
+      finally{busy=false;save.disabled=false;close.disabled=false;back.disabled=false;body.querySelectorAll('input,select').forEach(e=>e.disabled=false);}
+    };
+  }
+  function showPreview(){
+    stage='preview';body.replaceChildren();step.textContent='2 / 3 · 核对变化，尚未保存';status.textContent='';back.textContent='返回修改';back.onclick=()=>{dirty=true;form();};
+    const s=preview.summary,r=records().find(x=>x.id===selected);
+    el('h4',r.name,body);
+    el('p','累计：'+s.riskBefore+'% → '+s.riskAfter+'%（保持当前起点）',body);
+    const labels={cycleDay:'周期日',pregnancyStatus:'妊娠状态',decayAppliedDays:'历史衰减计数',lastHighRiskDate:'最后风险时刻',riskLedgerStatus:'账本状态',narrativeDatetime:'剧情时刻'};
+    for(const c of s.changes)el('p',(labels[c.field]||c.field)+'：'+(c.before??'未知')+' → '+(c.after??'未知'),body);
+    el('p','计算结果：'+(s.calculationStatus==='applied'?'本次接续可用':s.calculationStatus)+'；'+s.reason,body);
+    el('p','保存原记录备份；旧历史不因此被确认。此操作不修正其他角色。',body).className='se-muted';
+    save.textContent='确认保存接续';
+    save.onclick=async()=>{
+      if(busy||!session||!preview)return;
+      busy=true;save.disabled=true;back.disabled=true;close.disabled=true;status.textContent='正在保存并回读…';
+      try{
+        const result=await adultEditRpc({action:'applyRecovery',token:session.token,previewId:preview.previewId});
+        session=null;dirty=false;lastSig=null;render();
+        const opened=await adultEditRpc({action:'open',messageId:getMsgId()});
+        if(dead){adultEditRpc({action:'cancel',token:opened.token}).catch(()=>{});return;}
+        session=opened;const now=(opened.recoveryRecords||[]).find(x=>x.id===selected);
+        if(!now||now.cycleDay!==request.cycleDay||now.pregnancyRisk!==preview.summary.riskAfter||now.pregnancyStatus!==request.pregnancyStatus)throw Error('保存后当前值与预览不同，请检查是否有其他更新');
+        stage='done';title.textContent='接续已保存';step.textContent='3 / 3 · 已回读当前回复';body.replaceChildren();
+        el('p',now.name+' · Day'+now.cycleDay+' · 累计 '+now.pregnancyRisk+'% · '+(now.pregnancyStatus??'未知'),body);
+        el('p',result.reason,body).className='se-muted';
+        el('p','旧服药等历史修正未补算；本页不模拟下一天，不自动推进剧情。',body).className='se-muted';
+        status.textContent='已保存。未孕不是永久锁定，后续仍按剧情及合法结算更新。';
+        save.textContent='完成';save.onclick=()=>leave();back.hidden=true;save.disabled=false;
+      }catch(e){
+        stage='uncertain';cancel();status.textContent='未能完整确认保存结果：'+e.message+'。请关闭后重新读取；不要连续重交，不自动回滚。';save.hidden=true;back.hidden=true;
+      }finally{busy=false;close.disabled=false;}
+    };
+  }
+  document.body.appendChild(d);showPanelDialog(d);save.disabled=true;
+  try{session=await adultEditRpc({action:'open',messageId:getMsgId()});if(dead){cancel();return;}form();}
+  catch(e){status.textContent=e.message;save.disabled=true;}
+}
+
   function shell(inner, title, sub) {
     var open = true;
     try { open = localStorage.getItem(LS_OPEN) !== '0'; } catch (e) {}
@@ -754,7 +1087,7 @@
     h += '<div style=' + Q + 'min-width:0;flex:1;' + Q + '><div class=' + Q + 'header-title' + Q + '>' + esc(title || '状态监测终端') + '</div>';
     h += '<div class=' + Q + 'header-sub' + Q + '>' + esc(sub || '') + '</div></div></div>';
     h += '<div class=' + Q + 'controls-wrapper' + Q + ' id=' + Q + 'mvuAdultCtl' + Q + '>';
-    h += '<button type=' + Q + 'button' + Q + ' id=' + Q + 'mvuAdultEdit' + Q + ' style=' + Q + 'border:1px solid var(--border);border-radius:10px;background:var(--bg-card);color:var(--accent);padding:6px 9px;cursor:pointer;font:inherit;white-space:nowrap;' + Q + '>✎ 资料</button>';
+    h += '<button type=' + Q + 'button' + Q + ' id=' + Q + 'mvuAdultEdit' + Q + ' style=' + Q + 'border:1px solid var(--border);border-radius:10px;background:var(--bg-card);color:var(--accent);padding:6px 9px;cursor:pointer;font:inherit;white-space:nowrap;' + Q + '>✎ 编辑</button>';
     h += '<div class=' + Q + 'menu-items' + Q + '><span class=' + Q + 'theme-tag' + Q + ' id=' + Q + 'mvuAdultTag' + Q + '>' + esc(tName) + '</span></div>';
     h += '<div class=' + Q + 'icon-btn' + Q + ' id=' + Q + 'mvuAdultTheme' + Q + ' title=' + Q + '切换主题' + Q + '>';
     h += '<div class=' + Q + 'icon-inner' + Q + '><svg viewBox=' + Q + '0 0 24 24' + Q + '><path d=' + Q + 'M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 01-4.4 2.26 5.4 5.4 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z' + Q + '/></svg></div></div>';
@@ -850,14 +1183,34 @@
   }
 
   var renderScheduled = false;
-  function scheduleRender() {
-    if (window[INSTANCE_KEY] && window[INSTANCE_KEY].token !== MY_TOKEN) return;
-    if (renderScheduled) return;
-    renderScheduled = true;
-    var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (fn) { setTimeout(fn, 16); };
-    raf(function () { renderScheduled = false; render(); });
+  function panelVisible() { return document.hidden !== true && inViewport; }
+  function cancelRender() {
+    if (renderTimer !== null) {
+      if (renderUsesRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(renderTimer);
+      else clearTimeout(renderTimer);
+      renderTimer = null;
+    }
+    renderScheduled = false;
   }
-  function onVariableUpdate() { scheduleRender(); }
+  function scheduleRender() {
+    if (!isCurrent() || !panelVisible() || !Mvu || !getMsgId || renderScheduled) return;
+    renderScheduled = true;
+    renderUsesRaf = typeof requestAnimationFrame === 'function' && typeof cancelAnimationFrame === 'function';
+    var enqueue = renderUsesRaf ? requestAnimationFrame : function (fn) { return setTimeout(fn, 16); };
+    renderTimer = enqueue(function () {
+      renderTimer = null;
+      renderScheduled = false;
+      if (!isCurrent() || !panelVisible()) return;
+      if (readyMvu() !== Mvu) { init(); return; }
+      if (Mvu && getMsgId) render();
+    });
+  }
+  function onVariableUpdate() {
+    if (!isCurrent()) return;
+    if (readyMvu() !== Mvu) { init(); return; }
+    scheduleRender();
+    startPolling();
+  }
 
   function lightSigValue(v) {
     if (!isPlainObject(v) || !isPlainObject(v.stat_data)) return null;
@@ -877,53 +1230,116 @@
     catch (e) { return 'err:' + ((e && e.message) ? e.message : String(e)); }
   }
 
+
+  function stopHandles(handles) {
+    handles.forEach(function (binding) {
+      try { if (typeof eventRemoveListener === 'function') eventRemoveListener(binding.name, binding.handler); } catch (e) {}
+      try { if (binding.handle && typeof binding.handle.stop === 'function') binding.handle.stop(); } catch (e) {}
+    });
+    handles.length = 0;
+  }
+  function watchEvent(name, handler, handles) {
+    if (typeof eventOn !== 'function' || !name) return;
+    try { handles.push({ name: name, handler: handler, handle: eventOn(name, handler) }); } catch (e) {}
+  }
+  function bindMvu(next) {
+    if (Mvu === next) return;
+    stopHandles(eventHandles);
+    cancelRender();
+    Mvu = next;
+    pollSig = null;
+    lastSig = null;
+    if (Mvu) watchEvent(Mvu.events && Mvu.events.VARIABLE_UPDATE_ENDED, onVariableUpdate, eventHandles);
+  }
   function cleanup() {
-    eventHandles.forEach(function (h) { try { if (h && typeof h.stop === 'function') h.stop(); } catch (e) {} });
-    eventHandles = [];
-    if (pollTimer !== null) { clearInterval(pollTimer); pollTimer = null; }
+    if (disposed) return;
+    disposed = true;
+    stopHandles(eventHandles);
+    stopHandles(lifecycleHandles);
+    if (pollTimer !== null) { clearTimeout(pollTimer); pollTimer = null; }
+    cancelRender();
+    if (finishReady) finishReady('面板已释放');
+    if (viewportObserver) { viewportObserver.disconnect(); viewportObserver = null; }
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    if (typeof removeEventListener === 'function') removeEventListener('pagehide', cleanup);
+    Mvu = null;
   }
   function startPolling() {
-    if (pollTimer !== null) return;
-    var pollSig = lightSig();
-    pollTimer = setInterval(function () {
-      if (window[INSTANCE_KEY] && window[INSTANCE_KEY].token !== MY_TOKEN) { cleanup(); return; }
-      var sig = lightSig();
-      if (sig !== pollSig) { pollSig = sig; scheduleRender(); }
+    if (pollTimer !== null) { clearTimeout(pollTimer); pollTimer = null; }
+    if (!isCurrent() || !panelVisible()) return;
+    pollTimer = setTimeout(function () {
+      pollTimer = null;
+      if (!isCurrent()) { cleanup(); return; }
+      if (!panelVisible()) return;
+      if (!Mvu || readyMvu() !== Mvu || !getMsgId) init();
+      else {
+        var sig = lightSig();
+        if (sig !== pollSig) { pollSig = sig; scheduleRender(); }
+      }
+      startPolling();
     }, POLL_MS);
+  }
+  function onVisibilityChange() {
+    if (!isCurrent()) return;
+    if (panelVisible()) { init(); scheduleRender(); }
+    else cancelRender();
+    startPolling();
+  }
+  function onMvuInitialized() {
+    if (!isCurrent()) return;
+    var next = readyMvu();
+    if (next !== Mvu) bindMvu(null);
+    if (next && finishReady) finishReady(null);
+    init();
   }
 
   async function init() {
-    if (initTried) return;
+    if (!isCurrent() || initTried) return;
     initTried = true;
+    if (readyMvu() !== Mvu) bindMvu(null);
     var reason = await waitForMvuReady();
+    if (!isCurrent()) return;
+    initTried = false;
     if (reason) {
       lastSig = null;
-      container.innerHTML = shell(errBox('⚠ MVU 未就绪', reason + '\n可能原因：MVU 本体脚本未安装/未启用，或加载失败（网络、CDN 受限）。')
+      container.innerHTML = shell(errBox('⚠ MVU 未就绪', reason + '\n请在扩展设置查看 S8 独立 MVU 是否已为当前聊天启用。')
         + '<div class=' + Q + 'action-row' + Q + '><button class=' + Q + 'mini-btn' + Q + ' id=' + Q + 'mvuAdultRetry' + Q + '>重试连接</button></div>', '状态监测终端', 'MVU 未就绪');
       bindShell();
       var rb = document.getElementById('mvuAdultRetry');
-      if (rb) rb.addEventListener('click', function () { initTried = false; lastSig = null; init(); });
-      return;
-    }
-    Mvu = panelApi();
-    if (!Mvu || typeof Mvu.getMvuData !== 'function') {
-      container.innerHTML = shell(errBox('⚠ MVU 接口缺失', 'S8 独立接口缺少 getMvuData。请确认 MVU 本体版本（本模块按 commit 438f9ff 编写）。'), '状态监测终端', '接口缺失');
-      bindShell();
+      if (rb) rb.addEventListener('click', function () { lastSig = null; init(); });
+      startPolling();
       return;
     }
     if (typeof getCurrentMessageId !== 'function') {
       container.innerHTML = shell(errBox('⚠ 上下文接口缺失', 'getCurrentMessageId 不可用，无法确定面板所属楼层。'), '状态监测终端', '接口缺失');
       bindShell();
+      startPolling();
       return;
     }
-    getMsgId = function () { return viewFloor === null ? getCurrentMessageId() : viewFloor; };
-    window[INSTANCE_KEY] = { token: MY_TOKEN, cleanup: cleanup };
-    if (typeof addEventListener === 'function') addEventListener('pagehide', cleanup, { once: true });
+    if (!getMsgId) getMsgId = function () { return viewFloor === null ? getCurrentMessageId() : viewFloor; };
+    bindMvu(readyMvu());
     applyTheme(themeIndex());
-    render();
-    var updateEndedEvent = Mvu.events && Mvu.events.VARIABLE_UPDATE_ENDED;
-    if (typeof eventOn === 'function' && updateEndedEvent) eventHandles.push(eventOn(updateEndedEvent, onVariableUpdate));
+    scheduleRender();
     startPolling();
+  }
+
+  watchEvent('global_S8Mvu_initialized', onMvuInitialized, lifecycleHandles);
+  watchEvent('global_S8Mvu_lifecycle_changed', onMvuInitialized, lifecycleHandles);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  if (typeof addEventListener === 'function') addEventListener('pagehide', cleanup, { once: true });
+  if (typeof IntersectionObserver === 'function') {
+    try {
+      viewportObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.target !== container) return;
+          var visible = entry.isIntersecting !== false;
+          if (visible === inViewport) return;
+          inViewport = visible;
+          onVisibilityChange();
+        });
+      });
+      viewportObserver.observe(container);
+    } catch (e) { if (viewportObserver) viewportObserver.disconnect(); viewportObserver = null; }
   }
 
   await init();
