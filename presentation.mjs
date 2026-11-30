@@ -93,7 +93,10 @@ export function createPresentation({context,host,clean,panelUrl}) {
             if(!frame.isConnected)return;
             const win=frame.contentWindow,body=frame.contentDocument?.body;
             if(!body)return;
-            const resize=()=>{frame.style.height=Math.max(90,Math.ceil(body.getBoundingClientRect().height)+12)+'px';};
+            const resize=()=>{
+                const height=Math.ceil(body.getBoundingClientRect().height);
+                if(height>0 && frame.style.height!==height+'px')frame.style.height=height+'px';
+            };
             const observer=new win.ResizeObserver(resize);observer.observe(body);
             win.addEventListener('pagehide',()=>observer.disconnect(),{once:true});resize();
         };
