@@ -1,0 +1,11 @@
+{
+  "display_name": "S8 独立 MVU",
+  "loading_order": 125,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "S8",
+  "version": "1.0.0-preview.1",
+  "minimum_client_version": "1.13.0"
+}

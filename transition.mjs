@@ -1,0 +1,188 @@
+import {KEY, RUNNER_ID} from './host.mjs';
+
+const clone = structuredClone;
+export const flatten = tree => tree.flatMap(x => x.type === 'folder' ? x.scripts : [x]);
+const enabledScripts = tree => flatten(tree.filter(x=>x.enabled)).filter(x=>x.enabled);
+function legacyIndex(chat,store) {
+    const slots={};
+    chat.forEach((m,id)=>{
+        for(const k of Object.keys(m.variables||{})){
+            if(!/^\d+$/.test(k))continue;
+            const sw=Number(k),slice=store.preview(m,sw);
+            if(Object.keys(slice).length)slots[id+'.'+sw]=store.ownedDigest(slice);
+        }
+    });
+    return slots;
+}
+const walk = (tree, apply) => tree.map(x => x.type === 'folder' ? {...x, scripts:x.scripts.map(apply)} : apply(x));
+const bytesHash = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))), b=>b.toString(16).padStart(2,'0')).join('');
+function privateFilters(assets) {
+    const result=assets.filters.map(x=>({id:x.id,script_name:x.scriptName,enabled:true,
+        find_regex:x.findRegex,replace_string:'',trim_strings:[],source:{user_input:false,ai_output:true,slash_command:false,world_info:false,reasoning:false},
+        destination:{prompt:!!x.promptOnly,display:!!x.markdownOnly},run_on_edit:true,min_depth:null,max_depth:null}));
+    result.push({...result[0],id:'5d803916-bde7-438b-9b08-96744ac2845b',script_name:'S8 · 隐藏面板占位符',destination:{prompt:false,display:true}});
+    return result;
+}
+export function describe(c, store) {
+    let prior = null, newest = null;
+    for (let i=c.chat.length-1;i>=0;i--) {
+        const m=c.chat[i], swipe=m.swipe_id??0, s=store.readSlot(m,swipe);
+        if (Object.keys(s).length && !newest) newest={i,swipe,s};
+        if (s.stat_data?.adult_status_v1) {prior={i,swipe,s};break;}
+    }
+    const start=prior || newest;
+    const records=start?.s.stat_data?.adult_status_v1?.records || {};
+    const message=c.chat.at(-1);
+    return {floor:start?.i??-1,swipe:start?.swipe??0,records:Object.keys(records).length,
+        pending:Object.keys(start?.s.stat_data?.adult_status_v1?.pendingRecords||{}).length,
+        ledgers:Object.values(records).filter(x=>x?.medicationLedger!=null).length,
+        sidecars:Object.keys(start?.s||{}).filter(k=>k.startsWith('_adult_status_')),
+        digest:store.digest(start?.s||{}), last:message, lastText:message?.mes, lastSwipe:message?.swipe_id??0,
+        count:c.chat.length, latestOwned:newest?.i??-1};
+}
+export function exportOldChat(rows, store) {
+    return globalThis.S8Export.exportOldChat(rows, store);
+}
+export function transitionService({host,store,assets,helper,common,access,readSaved,refreshBooks}) {
+    let busy=false;
+    const checkIdle=()=>{
+        const c=host.getContext();
+        if(c.groupId || !host.card() || !c.chatId) throw Error('请先进入单角色聊天。');
+        if(c.streamingProcessor && !c.streamingProcessor.isFinished && !c.streamingProcessor.isStopped ||
+            window.Mvu?.isDuringExtraAnalysis?.() || document.querySelector('#mes_stop')?.offsetParent)
+            throw Error('请等本轮生成和额外解析结束后再切换。');
+    };
+    function verifyStart(p, token) {
+        host.assertHere(token); checkIdle();
+        const now=describe(host.getContext(),store);
+        if (p.last!==now.last || p.lastText!==now.lastText || p.count!==now.count || p.lastSwipe!==now.lastSwipe || p.floor!==now.floor || p.digest!==now.digest)
+            throw Error('预览后的消息或快照已改变，请重新预览。');
+    }
+    async function configure(verify, journal) {
+        const h=helper(),c=host.getContext(),avatar=host.card(c);
+        const trees=h.getScriptTrees({type:'character'}),items=flatten(trees);
+        const isLegacy=x=>x.id!==RUNNER_ID && x.content?.includes('__MVU_STAGE3_BASELINE_V1__') && x.content?.includes('adult_status_v1');
+        const olds=enabledScripts(trees).filter(isLegacy);
+        if(olds.length>1) throw Error('这张卡启用了多个旧 S8，请先选定当前写入版本。');
+        for(const type of ['global','preset']) {
+            if(enabledScripts(h.getScriptTrees({type})).some(isLegacy)) throw Error('全局或预设中有旧 S8 写入器，需先在该范围停用它。');
+        }
+        const old=olds[0];
+        if(old && ![assets.manifest.base.runtime.sha256,assets.compat.runtimeHash].includes(await bytesHash(old.content)))
+            throw Error('检测到其他版本的 S8。请保留原件并先核对脚本差异。');
+        const installed=items.find(x=>x.id===RUNNER_ID);
+        if(installed && !installed.content?.includes('S8_INDEPENDENT_LOADER_V1')) throw Error('安装标识已被其他脚本占用。');
+        const cfg=host.config(c);
+        const names=h.getCharWorldbookNames('current'), replacements=new Map();
+        let nativeOverride=null;
+        const oldEntries=new Map(assets.manifest.entries.map(e=>[e.title,e]));
+        for(const name of new Set([names.primary,...names.additional].filter(Boolean))) {
+            const book=await access('/api/worldinfo/get',{name});
+            verify();
+            if(old && name===names.primary){
+                const entries=Object.values(book.entries||{}).filter(e=>e.comment?.trim().toLowerCase()==='[config_override]');
+                if(entries.length===1){
+                    const e=entries[0];
+                    nativeOverride={uid:e.uid,name:'[config_override]',enabled:false,content:e.content};
+                }
+            }
+            const remove=[];
+            for(const [id,entry] of Object.entries(book.entries||{})){
+                const known=oldEntries.get(entry.comment);
+                if(!known)continue;
+                const contentHash=await bytesHash(entry.content||'');
+                if(![known.oldHash,...(assets.compat?.entryHashes?.[entry.comment]||[])].includes(contentHash)){
+                    if(!old && !cfg?.installed) continue;
+                    throw Error('旧规则已有本地改写，请先核对并导出：'+entry.comment);
+                }
+                remove.push(id);
+            }
+            if(!remove.length)continue;
+            const fork=name+' · S8独立 '+crypto.randomUUID().slice(0,8);
+            const next=clone(book); for(const id of remove)delete next.entries[id];
+            // Register the new name before writing the lossless raw clone.
+            if(!await h.createWorldbook(fork,[]))throw Error('无法建立角色专用世界书副本。');
+            await access('/api/worldinfo/edit',{name:fork,data:next});
+            if(store.digest(await access('/api/worldinfo/get',{name:fork}))!==store.digest(next)) throw Error('世界书副本回读不一致。');
+            replacements.set(name,fork);
+        }
+        verify();
+        if(replacements.size){
+            await refreshBooks();
+            const after={primary:replacements.get(names.primary)||names.primary,additional:names.additional.map(n=>replacements.get(n)||n)};
+            journal.push(async()=>{if(host.card()!==avatar)throw Error('切回原卡后恢复世界书绑定。');await h.rebindCharWorldbooks('current',names);});
+            verify();await h.rebindCharWorldbooks('current',after);
+        }
+        verify();
+        const before=h.getTavernRegexes({type:'character',name:avatar});
+        const known=[...assets.manifest.regex,...assets.compat.regex];
+        const disabled=before.filter(x=>old && x.enabled && known.some(k=>k.id===x.id && k.title===x.script_name && k.oldMatch===x.find_regex));
+        const privateRules=privateFilters(assets), privateIds=new Set(privateRules.map(x=>x.id));
+        {
+            const ids=new Set(disabled.map(x=>x.id));
+            const prior=before.filter(x=>privateIds.has(x.id));
+            journal.push(async()=>h.updateTavernRegexesWith(xs=>xs.filter(x=>!privateIds.has(x.id)).concat(prior).map(x=>ids.has(x.id)?{...x,enabled:true}:x),{type:'character',name:avatar}));
+            await h.updateTavernRegexesWith(xs=>xs.filter(x=>!privateIds.has(x.id)).map(x=>ids.has(x.id)?{...x,enabled:false}:x).concat(privateRules),{type:'character',name:avatar});
+        }
+        verify();
+        const rc=host.settings(c).cards[avatar]??={};
+        if(!rc.installed) {
+            rc.original={books:names,oldScripts:olds.map(x=>x.id),disabledRegex:disabled.map(x=>x.id),privateRegex:[...privateIds],copies:Object.fromEntries(replacements)};
+            rc.summary=assets.worldbook.entries[Object.keys(assets.worldbook.entries).find(k=>assets.worldbook.entries[k].comment.includes('摘要'))]?.disable!==true;
+            if(nativeOverride)rc.nativeWorldOverride=nativeOverride;
+        }
+        common.migrateSettings(c,old);
+        const runner={type:'script',id:RUNNER_ID,name:'S8 独立 MVU',enabled:true,info:'S8 独立实例',button:clone(common.buttons),data:clone(old?.data||installed?.data||{}),content:common.loader(),export_with:{button:false,data:false}};
+        journal.push(async()=>{
+            if(host.card()!==avatar)throw Error('角色已切换，请返回原卡恢复脚本。');
+            h.updateScriptTreesWith(xs=>walk(xs.filter(x=>x.id!==RUNNER_ID),x=>olds.some(o=>o.id===x.id)?{...x,enabled:true}:x).concat(installed?[installed]:[]),{type:'character'});
+        });
+        h.updateScriptTreesWith(xs=>walk(xs.filter(x=>x.id!==RUNNER_ID),x=>olds.some(o=>o.id===x.id)?{...x,enabled:false}:x).concat(runner),{type:'character'});
+        rc.enabled=true; rc.installed=true;
+    }
+    async function activate(p) {
+        if(busy)throw Error('接续正在进行。');busy=true;
+        const c=host.getContext(),token=host.identity(c),avatar=host.card(c),journal=[];
+        const prevCfg=clone(host.config(c)||null),prevMeta=clone(c.chatMetadata[KEY]||null);
+        let saved=false;
+        try{
+            verifyStart(p,token);host.suspend(true);
+            // Verify the selected slot on disk first. No need to regenerate model output.
+            const rows=await readSaved(c,[0,p.floor+1]);verifyStart(p,token);
+            if(rows.length!==c.chat.length+1 || (p.floor>=0 && store.digest(store.readSlot(rows[p.floor+1],p.swipe))!==p.digest))
+                throw Error('磁盘档案与预览不同。请先保存聊天并重新预览。');
+            await configure(()=>verifyStart(p,token),journal);
+            verifyStart(p,token);
+            const current=host.select(p.floor>=0?p.floor:-1,undefined,c);
+            if(current.m){
+                const m=current.m, i=current.i, sw=current.swipe;
+                const ns={stat_data:{adult_status_v1:{records:{},pendingRecords:{}}},schema:{type:'object',properties:{adult_status_v1:{type:'object'}}},initialized_lorebooks:{'S8-Independent-v1':[]}};
+                const updated=p.floor>=0?store.migrate(m,sw,{chatId:c.chatId,messageId:i}):store.initialize(m,sw,ns,{chatId:c.chatId,messageId:i});
+                const oldExtra=m.extra,oldInfo=m.swipe_info;
+                journal.push(async()=>{m.extra=oldExtra;m.swipe_info=oldInfo;});
+                host.patchMessage(m,updated);
+            }
+            c.chatMetadata[KEY]={...prevMeta,ready:false,phase:'verifying',version:1,sourceChat:c.chatId,cutoverFloor:current.i,
+                legacySlots:prevMeta?.legacySlots??legacyIndex(c.chat,store)};
+            c.saveSettingsDebounced();await c.saveChat(); saved=true;
+            host.assertHere(token);
+            const disk=await readSaved(c,[0,current.i+1]);
+            if(disk[0]?.chat_metadata?.[KEY]?.phase!=='verifying' || current.m &&
+                (!store.has(disk[current.i+1],current.swipe) || store.digest(store.readSlot(disk[current.i+1],current.swipe))!==store.digest(store.readSlot(current.m,current.swipe))))
+                throw Error('接续保存回读未通过。');
+            host.assertHere(token);
+            Object.assign(c.chatMetadata[KEY],{ready:true,phase:'active'});
+            await c.saveChat();host.assertHere(token);
+            if(!(await readSaved(c,[0]))[0]?.chat_metadata?.[KEY]?.ready) throw Error('启用标记尚未写入。');
+            host.assertHere(token);
+            host.suspend(false,token);return true;
+        }catch(e){
+            if(saved){host.suspend(true,token);throw Error('接续结果待确认，请重新打开本聊天并核对快照。'+e.message);}
+            for(const undo of journal.reverse()){try{await undo();}catch(error){console.error('S8 恢复配置失败',error);}}
+            if(prevCfg)host.settings(c).cards[avatar]=prevCfg;else delete host.settings(c).cards[avatar];
+            if(prevMeta)c.chatMetadata[KEY]=prevMeta;else delete c.chatMetadata[KEY];
+            c.saveSettingsDebounced();host.suspend(false,token);throw e;
+        }finally{busy=false;}
+    }
+    return {activate,describe:()=>describe(host.getContext(),store)};
+}

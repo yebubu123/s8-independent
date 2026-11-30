@@ -1,0 +1,932 @@
+<body>
+<div id="mvu-adult-panel"></div>
+
+<style>
+#mvu-adult-panel{--bg-panel:#ffffff;--bg-card:#f7f7f9;--bg-elev:#ffffff;--border:#e6e8ee;--accent:#7c4dff;--accent-2:#ff5fa2;--text-m:#2c3440;--text-s:#7b8494;--bg-tag:rgba(124,77,255,.10);--warn-bg:rgba(255,95,162,.08);--warn-border:rgba(255,95,162,.22);--shadow:0 10px 28px rgba(33,37,41,.08);--blur:none;--base-fs:13px;--r1:16px;--r2:12px;--r-btn:8px;}
+#mvu-adult-panel,#mvu-adult-panel *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.28) transparent}
+#mvu-adult-panel ::-webkit-scrollbar{width:4px;height:4px}#mvu-adult-panel ::-webkit-scrollbar-thumb{background:rgba(128,128,128,.28);border-radius:10px}#mvu-adult-panel ::-webkit-scrollbar-track{background:transparent}
+.main-container{background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--r1);overflow:hidden;margin:8px auto;color:var(--text-m);position:relative;transition:.28s ease;width:100%;max-width:760px;box-shadow:var(--shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;font-size:var(--base-fs);text-align:left;line-height:1.5}
+.main-container{background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--r1);overflow:hidden;margin-top:8px;color:var(--text-m);position:relative;transition:.28s ease;width:100%;max-width:760px;margin-left:auto;margin-right:auto;box-shadow:var(--shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.header{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(124,77,255,.05),rgba(124,77,255,0));cursor:pointer;user-select:none}
+.header-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.fold-indicator{width:22px;height:22px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--bg-card);border:1px solid var(--border);transition:.22s}
+.fold-indicator svg{width:12px;height:12px;fill:var(--accent);transition:.22s}
+.main-container.open .fold-indicator svg{transform:rotate(180deg)}
+.header-title{font-weight:900;color:var(--accent);font-size:.96em;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-sub{font-size:.72em;color:var(--text-s);margin-top:2px}
+.controls-wrapper{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.menu-items{display:flex;gap:4px;max-width:0;opacity:0;overflow:hidden;transition:.35s cubic-bezier(.165,.84,.44,1);pointer-events:none}
+.controls-wrapper.open .menu-items{max-width:360px;opacity:1;pointer-events:auto}
+.icon-btn{width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.icon-inner{width:22px;height:22px;border-radius:var(--r-btn);background:var(--bg-card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;transition:.2s;font-weight:900;font-size:11px;color:var(--accent)}
+.icon-btn svg{width:12px;height:12px;fill:var(--accent)}
+.body{display:none;padding:12px;background:var(--bg-panel)}
+.main-container.open .body{display:block}
+.empty-state{text-align:center;padding:28px 16px;color:var(--text-s);font-weight:800}
+.cards-wrap{display:flex;flex-direction:column;gap:12px}
+.status-card{position:relative;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.03);animation:fadeIn .2s ease}
+.status-card::before{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:var(--card-accent,var(--accent));opacity:.10;filter:blur(18px)}
+.status-card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--card-accent,var(--accent)),var(--card-accent-2,var(--accent-2)))}
+.card-head{padding:12px 14px 10px;border-bottom:1px solid var(--border);position:relative}
+.head-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.name-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:var(--bg-tag);color:var(--card-accent,var(--accent));font-size:.78em;font-weight:900;border:1px solid rgba(0,0,0,.04)}
+.phase-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--card-accent,var(--accent));color:#fff;font-size:.78em;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.card-title{font-size:1.2em;font-weight:900;color:var(--text-m);line-height:1.25}
+.card-sub{font-size:.84em;color:var(--text-s);margin-top:4px;line-height:1.45}
+.minor-box{margin-top:10px;padding:9px 10px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-border);font-size:.84em;line-height:1.5;color:var(--text-m)}
+.minor-box b{color:var(--card-accent,var(--accent-2))}
+.metric-area{padding:12px 14px 10px}
+.metric-item{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:10px 11px;min-width:0}
+.metric-k{font-size:.78em;color:var(--text-s);margin-bottom:4px}
+.metric-v{font-size:1.08em;font-weight:900;color:var(--text-m);line-height:1.15;word-break:break-word}
+.metric-v.highlight{color:var(--card-accent,var(--accent))}
+.progress-track{height:8px;background:rgba(125,125,125,.12);border-radius:999px;overflow:hidden;margin-top:10px}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--card-accent,var(--accent)),var(--card-accent-2,var(--accent-2)));border-radius:999px;transition:width .35s}
+/* pending 待核查：灰色条纹，区别于已核对的正常进度条（不改变数值，仅换视觉） */
+.progress-fill.pending-striped{background-color:#8a8a8a;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.42) 0,rgba(255,255,255,.42) 6px,rgba(255,255,255,0) 6px,rgba(255,255,255,0) 12px)}
+.calc-box details{background:var(--bg-elev);border:1px dashed var(--border);border-radius:10px;padding:8px 10px}
+.calc-box summary{cursor:pointer;list-style:none;font-size:.8em;font-weight:900;color:var(--text-s);display:flex;align-items:center;gap:6px;user-select:none}
+.calc-content{font-size:.83em;line-height:1.55;color:var(--text-m);margin-top:8px;white-space:pre-wrap;word-break:break-word}
+.rows{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px}
+.row-item{display:flex;gap:10px;align-items:flex-start;background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:10px 11px;position:relative;overflow:hidden}
+.row-item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--card-accent,var(--accent));opacity:.92}
+.row-k{font-size:.77em;color:var(--text-s);margin-bottom:3px;font-weight:900}
+.row-v{font-size:.91em;color:var(--text-m);font-weight:800;line-height:1.45;word-break:break-word}
+.theme-tag{font-size:.72em;color:var(--text-s);font-weight:900;padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:var(--bg-card)}
+.main-container.open .body{display:block}
+.section-label{font-size:.8em;font-weight:900;color:var(--text-s);margin:12px 0 7px;display:flex;align-items:center;gap:6px}
+.section-label::after{content:"";flex:1;height:1px;background:var(--border)}
+.metric-v.dim{color:var(--text-s);font-weight:800}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.head-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.rows{display:flex;flex-direction:column;gap:7px}
+.calc-content{white-space:pre-wrap}
+/* Display-only layout. No model calls or variable writes. */
+#mvu-adult-panel { --base-fs:14px; --r1:18px; --r2:14px; }
+#mvu-adult-panel .main-container { width:100%; max-width:760px; margin:10px auto; line-height:1.65; }
+#mvu-adult-panel .header { padding:14px 18px; }
+#mvu-adult-panel .header-title { font-size:15px; font-weight:700; }
+#mvu-adult-panel .header-sub { margin-top:3px; font-size:12px; font-weight:400; }
+#mvu-adult-panel .body { padding:16px; }
+#mvu-adult-panel .cards-wrap { gap:16px; }
+#mvu-adult-panel .card-head { padding:18px 20px; gap:14px; align-items:center; }
+#mvu-adult-panel .head-top { margin-bottom:8px; gap:8px; }
+#mvu-adult-panel .name-badge { padding:4px 10px; font-size:14px; font-weight:700; }
+#mvu-adult-panel .phase-badge { padding:5px 10px; font-size:12px; line-height:1.5; flex-shrink:0; }
+#mvu-adult-panel .card-title { font-size:19px; line-height:1.5; font-weight:700; }
+#mvu-adult-panel .metric-area { padding:18px 20px 14px; }
+#mvu-adult-panel .metric-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#mvu-adult-panel .metric-item { padding:14px 16px; min-width:0; }
+#mvu-adult-panel .metric-k { margin-bottom:7px; font-size:12px; font-weight:500; }
+#mvu-adult-panel .metric-v { font-size:18px; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+#mvu-adult-panel .metric-v.dim { font-size:14px; font-weight:500; }
+#mvu-adult-panel .progress-track { margin-top:12px; height:5px; }
+#mvu-adult-panel .rows { padding:0 20px 18px; gap:10px; }
+#mvu-adult-panel .row-item { padding:12px 14px; gap:10px; }
+#mvu-adult-panel .row-k { margin-bottom:5px; font-size:12px; font-weight:500; }
+#mvu-adult-panel .row-v { font-size:14px; font-weight:500; line-height:1.75; }
+#mvu-adult-panel .section-label { margin:12px 20px 10px; font-size:13px; }
+#mvu-adult-panel .minor-box { margin:12px 20px; padding:12px 14px; font-weight:400; }
+#mvu-adult-panel .empty-state { padding:26px 20px; font-weight:500; line-height:1.8; }
+#mvu-adult-panel .action-row { padding:0 20px 20px; }
+#mvu-adult-panel .mini-btn { padding:8px 14px; border:1px solid var(--border); border-radius:8px; background:var(--bg-elev); color:var(--text-m); cursor:pointer; }
+#mvu-adult-panel .theme-tag { padding:4px 9px; }
+#mvu-adult-panel .layout-details { margin:0 20px 18px; border:1px solid var(--border); border-radius:10px; background:var(--bg-elev); }
+#mvu-adult-panel .layout-details > summary { padding:12px 14px; color:var(--text-s); cursor:pointer; font-size:13px; font-weight:500; }
+#mvu-adult-panel .layout-details > .metric-grid { padding:0 12px 12px; }
+#mvu-adult-panel .layout-details .metric-v { font-size:14px; }
+#mvu-adult-panel .layout-details > .rows { padding:0 12px 12px; }
+#mvu-adult-panel .layout-details > .section-label { margin:12px; }
+#mvu-adult-panel .layout-details > .row-item { margin:0 12px 12px; }
+#mvu-adult-panel .layout-details > .minor-box { margin:12px; }
+#mvu-adult-panel button:focus-visible, #mvu-adult-panel summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+@media (max-width:480px) {
+  #mvu-adult-panel .body { padding:10px; }
+  #mvu-adult-panel .header { padding:12px; }
+  #mvu-adult-panel .card-head { padding:15px 14px; flex-wrap:wrap; }
+  #mvu-adult-panel .metric-area { padding:14px; }
+  #mvu-adult-panel .metric-grid { gap:8px; }
+  #mvu-adult-panel .metric-item { padding:12px 10px; }
+  #mvu-adult-panel .rows { padding:0 14px 14px; }
+  #mvu-adult-panel .layout-details { margin:0 14px 14px; }
+}
+
+
+#mvu-adult-panel .view-controls{padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg-elev);border-bottom:1px solid var(--border)}
+#mvu-adult-panel .view-controls label{font-size:12px;color:var(--text-s)}
+#mvu-adult-panel .view-controls select,#mvu-adult-panel .view-controls input{padding:6px 8px;max-width:100%;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-m);font:inherit}
+#mvu-adult-panel .view-controls input{width:80px}
+#mvu-adult-panel .view-message{font-size:12px;color:var(--text-s)}
+#mvu-adult-panel .view-controls button,#mvu-adult-panel .profile-switch button{padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg-card);color:var(--text-m);font:inherit;cursor:pointer}
+#mvu-adult-panel .profile-switch{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 14px}
+#mvu-adult-panel .profile-switch button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+#mvu-adult-panel .progress-description{margin-top:7px;font-size:14px;color:var(--text-s)}
+#mvu-adult-panel .view-badge{display:inline-block;padding:3px 8px;border-radius:7px;background:var(--bg-tag);color:var(--accent);font-size:12px}
+
+
+/* Screenshot-matched terminal layout. */
+#mvu-adult-panel { --base-fs:14px; }
+#mvu-adult-panel .main-container { margin:8px auto; max-width:1140px; border-radius:22px; font-size:14px; box-shadow:0 14px 42px rgba(22,27,40,.06); }
+#mvu-adult-panel .header { padding:20px 22px; min-height:78px; }
+#mvu-adult-panel .header-title { font-size:17px; line-height:1.5; font-weight:800; }
+#mvu-adult-panel .header-sub { font-size:12px; margin-top:4px; }
+#mvu-adult-panel .body { padding:18px; }
+#mvu-adult-panel .menu-items { max-width:none; opacity:1; overflow:visible; pointer-events:auto; }
+#mvu-adult-panel .theme-tag { padding:5px 10px; font-size:12px; }
+#mvu-adult-panel .reference-card { background:var(--bg-card); border-radius:18px; }
+#mvu-adult-panel .reference-card::after { width:5px; }
+#mvu-adult-panel .reference-head { padding:18px 20px 16px; border-bottom:1px solid var(--border); position:relative; }
+#mvu-adult-panel .reference-badges { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+#mvu-adult-panel .name-badge { font-size:13px; padding:5px 12px; line-height:1.5; }
+#mvu-adult-panel .phase-badge { font-size:13px; padding:6px 13px; box-shadow:0 10px 25px var(--bg-tag); }
+#mvu-adult-panel .card-title { font-size:21px; line-height:1.45; font-weight:800; }
+#mvu-adult-panel .progress-description { margin-top:5px; font-size:14px; }
+#mvu-adult-panel .reference-note { margin-top:16px; padding:13px 15px; border:1px solid var(--warn-border); border-radius:13px; background:var(--bg-tag); color:var(--text-m); line-height:1.8; font-size:13px; overflow-wrap:anywhere; }
+#mvu-adult-panel .reference-note b { color:var(--card-accent,var(--accent)); font-weight:700; }
+#mvu-adult-panel .reference-content { padding:16px 20px 20px; }
+#mvu-adult-panel .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+#mvu-adult-panel .metric-item { padding:15px 16px; border-radius:13px; }
+#mvu-adult-panel .metric-k { font-size:13px; margin-bottom:7px; }
+#mvu-adult-panel .metric-v { font-size:21px; font-weight:800; line-height:1.4; }
+#mvu-adult-panel .metric-item:nth-child(2) .metric-v:not(.dim) { color:var(--card-accent,var(--accent)); }
+#mvu-adult-panel .progress-track { height:9px; margin:14px 0; }
+#mvu-adult-panel .calc-box { margin-bottom:14px; }
+#mvu-adult-panel .calc-box details { padding:12px 15px; border-radius:13px; }
+#mvu-adult-panel .calc-box summary { font-size:13px; font-weight:700; }
+#mvu-adult-panel .calc-content { margin-top:12px; font-size:13px; line-height:1.8; }
+#mvu-adult-panel .reference-calculation-meta { margin-top:10px; color:var(--text-s); font-size:12px; }
+#mvu-adult-panel .reference-row { display:flex; align-items:flex-start; gap:15px; padding:15px 18px; border:1px solid var(--border); border-radius:14px; background:var(--bg-elev); position:relative; overflow:hidden; margin-top:11px; }
+#mvu-adult-panel .reference-row::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--card-accent,var(--accent)); }
+#mvu-adult-panel .reference-icon { flex:0 0 30px; text-align:center; font-size:22px; padding-top:2px; line-height:1.4; }
+#mvu-adult-panel .reference-row-main { min-width:0; flex:1; }
+#mvu-adult-panel .reference-row-label { color:var(--text-s); font-size:13px; font-weight:700; margin-bottom:5px; }
+#mvu-adult-panel .reference-row-value { color:var(--text-m); font-size:15px; font-weight:700; line-height:1.7; overflow-wrap:anywhere; }
+#mvu-adult-panel .terminal-footer { padding:9px; text-align:center; color:var(--text-s); opacity:.55; cursor:pointer; }
+#mvu-adult-panel #mvuHistoryArea[hidden] { display:none; }
+@media(max-width:480px) {
+  #mvu-adult-panel .header { padding:15px 12px; }
+  #mvu-adult-panel .body { padding:10px; }
+  #mvu-adult-panel .reference-head { padding:15px 14px; }
+  #mvu-adult-panel .reference-content { padding:14px; }
+  #mvu-adult-panel .reference-note { padding:10px 12px; font-size:12px; }
+  #mvu-adult-panel .reference-row { padding:13px 12px; gap:10px; }
+  #mvu-adult-panel .metric-grid { gap:9px; }
+  #mvu-adult-panel .metric-item { padding:12px; }
+  #mvu-adult-panel .card-title { font-size:19px; }
+  #mvu-adult-panel .theme-tag { display:none; }
+}
+
+
+#adultEditor{width:min(520px,92vw);max-height:86vh;overflow:auto;border:1px solid #dcd6ef;border-radius:20px;padding:24px;background:#faf9fd;color:#333;font:14px/1.7 system-ui;box-shadow:0 16px 60px #30204033}#adultEditor::backdrop{background:#25203066}#adultEditor label{display:block;margin:14px 0 5px;font-weight:600}#adultEditor input,#adultEditor select,#adultEditor textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #dcd6ef;border-radius:9px;font:inherit;background:white;color:#333}#adultEditor textarea{min-height:90px}#adultEditor button{padding:9px 15px;margin:10px 8px 0 0;border:1px solid #dcd6ef;border-radius:10px;cursor:pointer}#adultEditor .adult-editor-save{background:#7758df;color:white}#adultEditor [hidden]{display:none!important}#adultEditor p{font-size:13px;color:#6d637f}
+</style>
+
+<script>
+(async function () {
+  var container = document.getElementById('mvu-adult-panel');
+  if (!container) { console.error('[生理状态面板] 找不到 #mvu-adult-panel。'); return; }
+
+  var ROOT_NS = 'adult_status_v1';
+  var POLL_MS = 1500;
+  var INITIAL_TIMEOUT_MS = 5000;
+  var LS_THEME = 'mvu_adult_panel_theme';
+  var LS_OPEN = 'mvu_adult_panel_open';
+
+  // 6 套主题（与状态栏监测终端同一套配色）
+  var THEMES = [
+    { name: '柔白医疗', vars: { '--bg-panel': '#ffffff', '--bg-card': '#f7f7f9', '--bg-elev': '#ffffff', '--border': '#e6e8ee', '--accent': '#7c4dff', '--accent-2': '#ff5fa2', '--text-m': '#2c3440', '--text-s': '#7b8494', '--bg-tag': 'rgba(124,77,255,.10)', '--warn-bg': 'rgba(255,95,162,.08)', '--warn-border': 'rgba(255,95,162,.22)' } },
+    { name: '深夜终端', vars: { '--bg-panel': '#12151d', '--bg-card': '#171b24', '--bg-elev': '#1d2330', '--border': '#2a3242', '--accent': '#7aa2ff', '--accent-2': '#57e6ff', '--text-m': '#e6edf7', '--text-s': '#95a2b8', '--bg-tag': 'rgba(122,162,255,.14)', '--warn-bg': 'rgba(255,130,130,.10)', '--warn-border': 'rgba(255,130,130,.22)' } },
+    { name: '樱粉监测', vars: { '--bg-panel': '#fff8fb', '--bg-card': '#fff0f6', '--bg-elev': '#ffffff', '--border': '#f4d7e4', '--accent': '#ff5fa2', '--accent-2': '#ff84c1', '--text-m': '#43303a', '--text-s': '#9c7c8b', '--bg-tag': 'rgba(255,95,162,.12)', '--warn-bg': 'rgba(255,95,162,.10)', '--warn-border': 'rgba(255,95,162,.26)' } },
+    { name: '薄荷护理', vars: { '--bg-panel': '#f6fffc', '--bg-card': '#ecfffa', '--bg-elev': '#ffffff', '--border': '#cdeee4', '--accent': '#1fa37a', '--accent-2': '#56d7b2', '--text-m': '#223b34', '--text-s': '#6d9189', '--bg-tag': 'rgba(31,163,122,.12)', '--warn-bg': 'rgba(31,163,122,.09)', '--warn-border': 'rgba(31,163,122,.24)' } },
+    { name: '琥珀预警', vars: { '--bg-panel': '#fffaf2', '--bg-card': '#fff3de', '--bg-elev': '#ffffff', '--border': '#f1ddb3', '--accent': '#d68910', '--accent-2': '#ffb347', '--text-m': '#43361f', '--text-s': '#9a8466', '--bg-tag': 'rgba(214,137,16,.12)', '--warn-bg': 'rgba(214,137,16,.10)', '--warn-border': 'rgba(214,137,16,.26)' } },
+    { name: '玻璃紫雾', vars: { '--bg-panel': 'rgba(255,255,255,.42)', '--bg-card': 'rgba(255,255,255,.28)', '--bg-elev': 'rgba(255,255,255,.36)', '--border': 'rgba(160,140,220,.34)', '--accent': '#7c4dff', '--accent-2': '#ff5fa2', '--text-m': '#2c2440', '--text-s': '#7d7296', '--bg-tag': 'rgba(124,77,255,.14)', '--warn-bg': 'rgba(255,95,162,.10)', '--warn-border': 'rgba(255,95,162,.26)' } }
+  ];
+
+  function applyTheme(i) {
+    var t = THEMES[((i % THEMES.length) + THEMES.length) % THEMES.length];
+    var root = document.getElementById('mvu-adult-panel') || document.documentElement;
+    Object.keys(t.vars).forEach(function (k) { root.style.setProperty(k, t.vars[k]); });
+    try { localStorage.setItem(LS_THEME, String(i)); } catch (e) {}
+    return t.name;
+  }
+  function themeIndex() { try { return parseInt(localStorage.getItem(LS_THEME) || '0', 10) || 0; } catch (e) { return 0; } }
+
+  // 双引号用常量拼出：源文件里不出现该字符，避免显示处理后引号被破坏
+  var Q = String.fromCharCode(34);
+  var Mvu = null, getMsgId = null, lastSig = null, pollTimer = null, eventHandles = [], initTried = false;
+
+  var historyOpen = false;
+  var viewFloor = null, activeProfile = '', detailState = Object.create(null);
+  function chatContext() {
+    try { return window.parent.SillyTavern.getContext(); } catch (e) {}
+    try { return window.top.SillyTavern.getContext(); } catch (e) {}
+    return null;
+  }
+  function preferenceKey() {
+    var c = chatContext(), card = c && c.characters && c.characters[c.characterId];
+    var chatId = c && (typeof c.getCurrentChatId === 'function' ? c.getCurrentChatId() : c.chatId);
+    return 'mvu_panel_profile:' + (card && card.avatar || '') + ':' + (chatId || '') + ':' + (typeof getCurrentMessageId === 'function' ? getCurrentMessageId() : '');
+  }
+  try { activeProfile = localStorage.getItem(preferenceKey()) || ''; } catch (e) {}
+  function floorCount() {
+    var c = chatContext();
+    return c && Array.isArray(c.chat) ? c.chat.length : (typeof getCurrentMessageId === 'function' ? getCurrentMessageId() + 1 : 0);
+  }
+  function navigation() {
+    var floor = getMsgId ? getMsgId() : (typeof getCurrentMessageId === 'function' ? getCurrentMessageId() : 0);
+    var count = floorCount(), options = '', from = Math.max(0, count - 200);
+    if (floor < from) options += '<option value=' + Q + floor + Q + ' selected>第 ' + floor + ' 楼</option>';
+    for (var i = from; i < count; i++) options += '<option value=' + Q + i + Q + (i === floor ? ' selected' : '') + '>第 ' + i + ' 楼</option>';
+    return '<div class=' + Q + 'view-controls' + Q + '><span class=' + Q + 'view-badge' + Q + '>' +
+      (viewFloor === null ? '本面板楼层' : '历史快照') + ' · 第 ' + floor + ' 楼</span>' +
+      '<label for=' + Q + 'mvuFloorSelect' + Q + '>查看楼层</label><select id=' + Q + 'mvuFloorSelect' + Q + '>' + options + '</select>' +
+      '<input id=' + Q + 'mvuFloorInput' + Q + ' type=' + Q + 'number' + Q + ' min=' + Q + '0' + Q + ' max=' + Q + Math.max(0,count-1) + Q + ' value=' + Q + floor + Q + ' aria-label=' + Q + '指定楼层' + Q + '>' +
+      '<button id=' + Q + 'mvuFloorGo' + Q + '>查看</button><button id=' + Q + 'mvuFloorCurrent' + Q + '>返回本楼层</button>' +
+      '<span id=' + Q + 'mvuFloorHint' + Q + ' class=' + Q + 'view-message' + Q + '>只读查看，不会重新推演</span></div>';
+  }
+  function selectFloor(value) {
+    var n = Number(value);
+    if (String(value).trim() === '' || !Number.isInteger(n) || n < 0 || n >= floorCount()) {
+      var hint = document.getElementById('mvuFloorHint');
+      if (hint) hint.textContent = '请输入已有楼层编号';
+      return;
+    }
+    viewFloor = n; lastSig = null; render();
+  }
+  function bindViewControls() {
+    var select = document.getElementById('mvuFloorSelect'), go = document.getElementById('mvuFloorGo');
+    var current = document.getElementById('mvuFloorCurrent'), input = document.getElementById('mvuFloorInput');
+    if (select) select.addEventListener('change', function () { selectFloor(select.value); });
+    if (go && input) go.addEventListener('click', function () { selectFloor(input.value); });
+    if (input) input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') selectFloor(input.value); });
+    if (current) current.addEventListener('click', function () { viewFloor = null; lastSig = null; render(); });
+    container.querySelectorAll('[data-profile-id]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        activeProfile = button.getAttribute('data-profile-id');
+        try { localStorage.setItem(preferenceKey(), activeProfile); } catch (e) {}
+        lastSig = null; render();
+      });
+    });
+    arrangeDetails();
+  }
+
+  function arrangeDetails() {
+    container.querySelectorAll('[data-panel-detail]').forEach(function (details) {
+      var identity = String(getMsgId()) + ':' + activeProfile + ':' + details.getAttribute('data-panel-detail');
+      details.open = !!detailState[identity];
+      details.addEventListener('toggle', function () { detailState[identity] = details.open; });
+    });
+  }
+
+  var INSTANCE_KEY = '__mvuAdultPanelInstance';
+  var MY_TOKEN = String(Date.now()) + '-' + Math.random();
+  var prev = window[INSTANCE_KEY];
+  if (prev && prev.token && typeof prev.cleanup === 'function') { try { prev.cleanup(); } catch (e) {} }
+
+  // 转义：不能用实体字面量（会被酒馆显示处理提前解码改坏源码），实体用 fromCharCode 拼
+  var ENT_RE = /[&<>"']/g;
+  var ENT = {};
+  ENT[String.fromCharCode(38)] = String.fromCharCode(38) + 'amp;';
+  ENT[String.fromCharCode(60)] = String.fromCharCode(38) + 'lt;';
+  ENT[String.fromCharCode(62)] = String.fromCharCode(38) + 'gt;';
+  ENT[String.fromCharCode(34)] = String.fromCharCode(38) + 'quot;';
+  ENT[String.fromCharCode(39)] = String.fromCharCode(38) + '#39;';
+  function esc(s) { if (s === null || s === undefined) return ''; return String(s).replace(ENT_RE, function (c) { return ENT[c]; }); }
+  function hasText(v) { return v !== null && v !== undefined && String(v) !== ''; }
+  // 仅用于显示：隐藏开头的 [模拟周期] 标记（兼容标记前后的空白）。
+  // 变量里的原文保持不变；调用处继续使用 esc() 转义后输出，且不给 rec.physiologyStatus 赋值。
+  function physiologyDisplay(value) {
+    if (value === null || value === undefined) {
+      return '尚无状态描述';
+    }
+    var text = String(value)
+      .replace(/^\s*\[[^\]]*\]\s*/, '')
+      .trim();
+    return text || '尚无状态描述';
+  }
+  function medicationDisplay(rec) {
+    var doses = Array.isArray(rec.medicationDoses) ? rec.medicationDoses : [];
+    if (!doses.length) return '尚无明确服药记录';
+    var confirmed = doses.filter(function(d) { return d && d.confirmed === true; });
+    if (!confirmed.length) return '尚未确认实际服药，不应用药物修正';
+    confirmed.sort(function(a, b) { var ta = Date.parse(a.at), tb = Date.parse(b.at); if (!Number.isFinite(ta)) return Number.isFinite(tb) ? 1 : 0; if (!Number.isFinite(tb)) return -1; return ta - tb; });
+    var latest = confirmed[confirmed.length - 1];
+    var text = '已服用' + (hasText(latest.name) ? String(latest.name) : '避孕药') + '；时间：' + (hasText(latest.at) ? String(latest.at) : '未确定');
+    var audit = rec.medicationRecalculation;
+    if (!audit || audit.status !== 'applied') return text + '；待核查：' + (audit && hasText(audit.reason) ? String(audit.reason) : '尚无完整计算依据');
+    var lastResult = Array.isArray(audit.doseResults) ? audit.doseResults.find(function(d) { return d.id === latest.id; }) : null;
+    if (lastResult && lastResult.status === 'pending') return text + '；待核查：' + lastResult.reason;
+    if (lastResult && lastResult.status === 'matched') return text + '；24小时窗口成立，系数0.05；关联' + lastResult.eventIds.length + '个事件';
+    return text + '；未修正：' + (lastResult && lastResult.status === 'outside_ledger' ? '历史记录不在当前账本内' : '没有符合24小时窗口的事件');
+  }
+  function isPlainObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function typeOf(v) { if (v === null) return 'null'; if (Array.isArray(v)) return 'array'; return typeof v; }
+  function clamp100(n) { return Math.max(0, Math.min(100, Number(n) || 0)); }
+
+  var PHASE_ICON = { '月经期': '🌙', '卵泡期': '🌱', '排卵期': '🌿', '黄体期': '☀️', '经前期': '🌑' };
+  function phaseIcon(ph) { return PHASE_ICON[ph] || '📅'; }
+  function pregnancyLabel(st) {
+    if (st === '已孕') return '🌟 已孕';
+    if (st === '产后') return '🍼 产后恢复';
+    if (st === '未孕') return '🌙 未孕';
+    if (st === null || st === undefined) return '❓ 状态未知';
+    return esc(st);
+  }
+
+  // 面板配色随阶段变化（借用状态栏的 --card-accent 机制）
+  function cardAccent(rec, cycleKnown) {
+    if (rec.pregnancyStatus === '已孕') return 'var(--accent-2)';
+    if (cycleKnown && rec.cyclePhase === '排卵期') return 'var(--accent-2)';
+    if (rec.pregnancyRisk === null || rec.pregnancyRisk === undefined) return 'var(--text-s)';
+    return 'var(--accent)';
+  }
+
+  function assertFrameBinding() {
+    var f = window.frameElement;
+    if (!f || !f.dataset || f.dataset.s8ChatId === undefined) return;
+    var c = window.parent.SillyTavern.getContext();
+    if (String(c.chatId) !== f.dataset.s8ChatId) throw new Error('S8 面板所属聊天已切换，请重新打开当前楼层。');
+    var m = c.chat[Number(f.dataset.s8MessageId)];
+    if (f.dataset.s8SwipeId !== undefined && (!m || String(m.swipe_id ?? 0) !== f.dataset.s8SwipeId)) {
+      throw new Error('S8 面板所属候选回复已切换，请重新打开当前楼层。');
+    }
+  }
+  function panelApi() {
+    var host = window.parent.S8Independent;
+    if (host && typeof host.getVariables === 'function') {
+      return {getMvuData: function(scope) { assertFrameBinding(); return host.getVariables(scope); }, events: window.parent.S8Mvu && window.parent.S8Mvu.events};
+    }
+    var own = window.parent.S8Mvu;
+    return own && typeof own.getMvuData === 'function' ? {
+      getMvuData: function(scope) { assertFrameBinding(); return own.getMvuData(scope); }, events: own.events
+    } : null;
+  }
+  function getCurrentMessageId() {
+    var frame = window.frameElement, row = frame && frame.closest('[mesid]');
+    var id = frame && frame.dataset.s8MessageId || row && row.getAttribute('mesid');
+    if (id !== null && id !== undefined && /^\d+$/.test(String(id))) return Number(id);
+    if (typeof window.getCurrentMessageId === 'function') return window.getCurrentMessageId();
+    throw new Error('S8 面板未绑定楼层');
+  }
+  function eventOn(name, handler) {
+    var bus = window.parent.SillyTavern.getContext().eventSource;
+    bus.on(name, handler);
+    return {stop:function() { bus.removeListener(name, handler); }};
+  }
+  function eventEmit(name, payload) {
+    assertFrameBinding();
+    return window.parent.SillyTavern.getContext().eventSource.emit(name, payload);
+  }
+  async function waitForMvuReady() {
+    var end = Date.now() + INITIAL_TIMEOUT_MS;
+    do {
+      if (panelApi()) return null;
+      await new Promise(function (resolve) { setTimeout(resolve, 100); });
+    } while (Date.now() < end);
+    return 'S8 独立运行器暂未连接。';
+  }
+  function isEligibleAge(r) { return !!r && Number.isInteger(r.age) && r.age >=16; }
+  function readStatus() {
+    var messageId;
+    try { messageId = getMsgId(); } catch (e) { return { status: 'read_error', message: 'getCurrentMessageId 抛出异常：' + ((e && e.message) ? e.message : String(e)) }; }
+    var variables;
+    try { variables = Mvu.getMvuData({ type: 'message', message_id: messageId }); }
+    catch (e) { return { status: 'read_error', message: 'Mvu.getMvuData 抛出异常：' + ((e && e.message) ? e.message : String(e)) }; }
+    if (!isPlainObject(variables)) return { status: 'read_error', message: 'getMvuData 未返回对象（实际：' + typeOf(variables) + '）。' };
+    var statData = variables.stat_data;
+    if (statData === undefined) return { status: 'empty', total: 0, hidden: 0 };
+    if (!isPlainObject(statData)) return { status: 'read_error', message: 'variables.stat_data 不是对象（实际：' + typeOf(statData) + '）。数据可能已损坏。' };
+    var ns = statData[ROOT_NS];
+    if (ns === undefined) return { status: 'empty', total: 0, hidden: 0 };
+    if (!isPlainObject(ns)) return { status: 'read_error', message: 'stat_data.' + ROOT_NS + ' 不是对象（实际：' + typeOf(ns) + '）。数据可能已损坏。' };
+    if (!('records' in ns) || ns.records === undefined) return { status: 'empty', total: 0, hidden: 0 };
+    if (!isPlainObject(ns.records)) return { status: 'read_error', message: 'stat_data.' + ROOT_NS + '.records 不是字典对象（实际：' + typeOf(ns.records) + '）。数据可能已损坏。' };
+    var keys = Object.keys(ns.records);
+    if (keys.length === 0) return { status: 'empty', total: 0, hidden: 0 };
+    for (var ci = 0; ci < keys.length; ci++) {
+      if (!isPlainObject(ns.records[keys[ci]])) {
+        return { status: 'read_error', message: 'stat_data.' + ROOT_NS + '.records[' + JSON.stringify(keys[ci]) + '] 不是对象（实际：' + typeOf(ns.records[keys[ci]]) + '）。数据可能已损坏。' };
+      }
+    }
+    var hidden = 0, visible = {};
+    keys.forEach(function (k) { if (isEligibleAge(ns.records[k])) visible[k] = ns.records[k]; else hidden += 1; });
+    return { status: 'ok', visible: visible, total: keys.length, hidden: hidden };
+  }
+
+  function metric(k, v, dim) {
+    return '<div class=' + Q + 'metric-item' + Q + '><div class=' + Q + 'metric-k' + Q + '>' + esc(k) + '</div><div class=' + Q + 'metric-v' + (dim ? ' dim' : '') + Q + '>' + esc(v) + '</div></div>';
+  }
+  function row(k, v) {
+    return '<div class=' + Q + 'row-item' + Q + '><div class=' + Q + 'row-main' + Q + '><div class=' + Q + 'row-k' + Q + '>' + esc(k) + '</div><div class=' + Q + 'row-v' + Q + '>' + esc(v) + '</div></div></div>';
+  }
+  // 派生字段展示口径：有值 → 数值；周期未知 → 「周期未确定」；其余缺来源 → 「无法计算」
+  function derived(v, cycleKnown, unit) {
+    if (hasText(v)) return String(v) + (unit || '');
+    return cycleKnown ? '无法计算' : '周期未确定';
+  }
+  function counterText(v, unit) { return hasText(v) ? (String(v) + (unit || '')) : ('0' + (unit || '')); }
+
+
+  function statusRow(icon, label, text) {
+    return '<div class=' + Q + 'reference-row' + Q + '><span class=' + Q + 'reference-icon' + Q + ' aria-hidden=' + Q + 'true' + Q + '>' + icon + '</span><div class=' + Q + 'reference-row-main' + Q + '><div class=' + Q + 'reference-row-label' + Q + '>' + esc(label) + '</div><div class=' + Q + 'reference-row-value' + Q + '>' + esc(text) + '</div></div></div>';
+  }
+  function renderCard(id, rec) {
+    var cycleKnown = Number.isInteger(rec.cycleDay) && rec.cycleDay >= 1 && rec.cycleDay <= 28;
+    var phaseText = cycleKnown && hasText(rec.cyclePhase) ? String(rec.cyclePhase) : '阶段未确定';
+    var icon = '🌙', title = '生理周期监测';
+    var progress = cycleKnown ? ('周期 Day ' + rec.cycleDay + ' / 28') : '周期位置未确定';
+    if (rec.pregnancyStatus === '已孕') {
+      icon = '🌟'; title = '孕期健康监测'; phaseText = '孕期';
+      progress = Number.isInteger(rec.gestationDays) ? ('已记录孕期 ' + Math.floor(rec.gestationDays / 7) + ' 周 ' + rec.gestationDays % 7 + ' 天') : '孕期进度未记录';
+    } else if (rec.pregnancyStatus === '产后') {
+      icon = '🍼'; title = '产后健康监测'; phaseText = '产后';
+      progress = Number.isInteger(rec.postpartumDays) ? ('产后第 ' + rec.postpartumDays + ' 天') : '产后进度未记录';
+    } else if (cycleKnown) { icon = phaseIcon(rec.cyclePhase); }
+
+    var pregnant = rec.pregnancyStatus === '已孕';
+    var postpartum = rec.pregnancyStatus === '产后';
+    var pregnancyKnown = Number.isInteger(rec.gestationDays) && rec.gestationDays >= 0 && hasText(rec.pregnancyStartDate);
+    var pregnancyWidth = pregnancyKnown ? clamp100(rec.gestationDays / 300 * 100) : 0;
+    if(pregnant) {
+      progress = pregnancyKnown ? ('已记录孕期 ' + Math.floor(rec.gestationDays / 7) + ' 周 ' + rec.gestationDays % 7 + ' 天 · 第' + rec.gestationDays + '天 / 300天') : '孕期进度未记录';
+      if(pregnancyKnown && rec.gestationDays >= 300) progress += '；已达设定长度，分娩待剧情确认';
+    }
+    var accent = cardAccent(rec, cycleKnown);
+    var name = (rec.participantType==='user'?'你 · ':'')+(hasText(rec.name) ? String(rec.name) : id);
+    var date = hasText(rec.narrativeDatetime) ? String(rec.narrativeDatetime).replace(/T.*/, '') : '未记录';
+    var protection = hasText(rec.currentProtection) ? String(rec.currentProtection) : '未记录';
+    var lastEvent = hasText(rec.lastHighRiskDate) ? String(rec.lastHighRiskDate) : '无相关记录';
+    var base = hasText(rec.baseRate) ? rec.baseRate + '%' : '未确定';
+    // 累计受孕率：只在值确实有效时才当作已知；无效值显示「未确定」，不解释为 0%。
+    var ledgerPending = rec.riskLedgerStatus === 'pending' || rec.medicationRecalculation?.status === 'pending';
+    var riskPartial = rec.medicationRecalculation?.status === 'applied' && (rec.medicationRecalculation.doseResults || []).some(function(d) { return d.status === 'pending'; });
+    var noQualifyingEvent = rec.riskLedgerStatus === 'no_qualifying_event';
+    var riskKnown = !ledgerPending && typeof rec.pregnancyRisk === 'number' && Number.isFinite(rec.pregnancyRisk) && rec.pregnancyRisk >= 0 && rec.pregnancyRisk <= 100;
+    var trustedRisk = rec.riskAudit && rec.riskAudit.version === 1 && rec.riskAudit.state === 'pending'
+      && typeof rec.riskAudit.trustedRisk === 'number' && Number.isFinite(rec.riskAudit.trustedRisk)
+      && rec.riskAudit.trustedRisk >= 0 && rec.riskAudit.trustedRisk <= 100 ? rec.riskAudit.trustedRisk : null;
+    // pending 且有可信累计值时，进度条按该值显示；只用 riskAudit.trustedRisk，
+    // 不用 pregnancyRisk 替代缺失的 trustedRisk，也不把未知当成 0。
+    // 注意：必须在 trustedRisk 定义之后计算，否则 var 提升会让判断恒为真、宽度恒为 0。
+    var pendingFillable = ledgerPending && trustedRisk !== null;
+    var riskWidth = pendingFillable ? clamp100(trustedRisk) : (riskKnown ? clamp100(rec.pregnancyRisk) : 0);
+    var riskLabel = ledgerPending ? (trustedRisk !== null
+      ? '此前保留值：' + trustedRisk + '%；当前完整累计待核查'
+      : '暂无此前保留值；当前累计待核查')
+      : (riskKnown ? ((riskPartial ? '已核对部分累计：' : '累计值：') + rec.pregnancyRisk + '%' + (riskPartial ? '；另有服药待核查，尚未计入修正' : (noQualifyingEvent ? '（尚无合格事件）' : ''))) : '累计值：未确定');
+    if(rec.manualRiskBaseline)riskLabel+='；人工起点接续，更早历史未核实';
+    var risk = ledgerPending ? '待核查' : (riskKnown ? (rec.pregnancyRisk + '%') : '未确定');
+    var acts = Array.isArray(rec.recentSexActs) ? rec.recentSexActs : [];
+    var recent = acts.length ? ('已记录 ' + acts.length + ' 条，最近记录时间：' + (hasText(acts[acts.length-1].date) ? acts[acts.length-1].date : '未记录')) : '无相关记录';
+    var out = '<article class=' + Q + 'status-card reference-card' + Q + ' style=' + Q + '--card-accent:' + accent + ';' + Q + '>';
+    out += '<div class=' + Q + 'reference-head' + Q + '><div class=' + Q + 'reference-badges' + Q + '><span class=' + Q + 'name-badge' + Q + '>' + esc(name) + '</span><span class=' + Q + 'phase-badge' + Q + '>' + esc(phaseText) + '</span></div>';
+    out += '<div class=' + Q + 'card-title' + Q + '><span aria-hidden=' + Q + 'true' + Q + '>' + icon + '</span> ' + esc(title) + '</div>';
+    out += '<div class=' + Q + 'progress-description' + Q + '>' + esc(progress) + '</div>';
+    out += '<div class=' + Q + 'reference-note' + Q + '><b>附加说明：</b>当前时间：' + esc(date) + ' / 最近行为防护：' + esc(protection) + ' / 受孕追溯：' + esc(lastEvent) + '</div></div>';
+    out += '<div class=' + Q + 'reference-content' + Q + '>';
+    if(pregnant) {
+      out += '<div class=' + Q + 'metric-grid' + Q + '>' + metric('孕期天数', pregnancyKnown ? rec.gestationDays + ' 天' : '未记录', !pregnancyKnown) + metric('设定孕期', '300 天', false) + '</div>';
+      if(pregnancyKnown) out += '<div class=' + Q + 'progress-track' + Q + ' role=' + Q + 'img' + Q + ' aria-label=' + Q + esc('孕期进度 ' + pregnancyWidth.toFixed(2) + '%') + Q + '><div class=' + Q + 'progress-fill' + Q + ' style=' + Q + 'width:' + pregnancyWidth + '%;' + Q + '></div></div>';
+      out += '<div class=' + Q + 'progress-description' + Q + '>' + esc(pregnancyKnown ? '孕期进度：' + pregnancyWidth.toFixed(2) + '%' : '缺少明确起算日期或当前剧情日期，不显示百分比') + '</div>';
+    } else if(postpartum) {
+      out += '<div class=' + Q + 'metric-grid' + Q + '>' + metric('产后天数', Number.isInteger(rec.postpartumDays) ? rec.postpartumDays + ' 天' : '未记录', !Number.isInteger(rec.postpartumDays)) + '</div>';
+    } else {
+    out += '<div class=' + Q + 'metric-grid' + Q + '>' + metric('阶段基础率', base, !hasText(rec.baseRate)) + metric('累计受孕率', risk, !riskKnown && !pendingFillable) + '</div>';
+    out += '<div class=' + Q + 'progress-track' + Q + ' role=' + Q + 'img' + Q + ' aria-label=' + Q + esc('已记录累计值：' + risk) + Q + '><div class=' + Q + 'progress-fill' + (pendingFillable ? ' pending-striped' : '') + Q + ' style=' + Q + 'width:' + riskWidth + '%;' + Q + '></div></div>';
+    out += '<div class=' + Q + 'progress-description' + Q + '>' + esc(riskLabel) + '</div>';
+    if (rec.recordStatus === '待核查') {
+      out += '<div class=' + Q + 'reference-note' + Q + ' style=' + Q + 'margin-top:8px;' + Q + '>' + esc(
+        ledgerPending
+          ? '风险待核查：触发事件已确认，但计算依据不完整（缺事件时间或事件发生时的周期位置）。程序已跳过计算，不按 0% 处理，也不衰减、不结算。'
+          : '建档待核查：触发事件尚未由剧情明确确认。该角色尚未进入正式档案。'
+      ) + '</div>';
+    }
+
+    }
+    out += '<div class=' + Q + 'calc-box' + Q + '><details data-panel-detail=' + Q + 'calculation' + Q + '><summary>' + (pregnant || postpartum ? '📋 判定记录（历史）' : '🔬 逻辑与计算推演') + '</summary><div class=' + Q + 'calc-content' + Q + '>';
+    out += esc(hasText(rec.lastSettlementNote) ? rec.lastSettlementNote : '尚无结算或计算说明。面板只展示已有记录。');
+    if(!pregnant && !postpartum) {
+    out += '<div class=' + Q + 'reference-calculation-meta' + Q + '>状态：' + esc(pregnancyLabel(rec.pregnancyStatus)) + ' · 距结算：' + esc(derived(rec.settlementCountdown, cycleKnown, ' 天')) + '<br>最后结算：' + esc(hasText(rec.lastSettlementDate) ? rec.lastSettlementDate : '尚未结算') + ' · 距周期结束：' + esc(derived(rec.cycleEndCountdown, cycleKnown, ' 天')) + '<br>已执行衰减：' + esc(hasText(rec.decayAppliedDays) ? rec.decayAppliedDays + ' 天' : '未记录') + '</div>';
+    } else {
+      out += '<div class=' + Q + 'reference-calculation-meta' + Q + '>状态：' + esc(pregnancyLabel(rec.pregnancyStatus)) + '<br>固定起算日期：' + esc(hasText(postpartum ? rec.postpartumStartDate : rec.pregnancyStartDate) ? (postpartum ? rec.postpartumStartDate : rec.pregnancyStartDate) : '未记录') + '<br>最后结算：' + esc(hasText(rec.lastSettlementDate) ? rec.lastSettlementDate : '尚未结算') + '<br>历史累计值：' + esc(risk) + '</div>';
+    }
+    var sinceRisk = hasText(rec.daysSinceLastRiskAct) ? rec.daysSinceLastRiskAct : rec.daysSinceLastSex;
+    out += '<div class=' + Q + 'reference-calculation-meta' + Q + '>距风险行为：' + esc(hasText(sinceRisk) ? String(sinceRisk) + ' 天' : '无相关记录') + '<br>跨周期残留：' + esc(hasText(rec.carriedRisk) ? String(rec.carriedRisk) + '%' : '无相关记录') + '</div>';
+    if (isPlainObject(rec.$invalid) && Object.keys(rec.$invalid).length) out += '<div class=' + Q + 'reference-calculation-meta' + Q + '>有已隔离字段：' + esc(Object.keys(rec.$invalid).join('、')) + '</div>';
+    out += '</div></details></div>';
+    out += statusRow('🌙', '生理状态', physiologyDisplay(rec.physiologyStatus));
+    out += statusRow('🌡️', '身体状况', hasText(rec.bodyStatus) ? rec.bodyStatus : '尚无身体状况描述');
+    if(pregnant || postpartum) out += '<details><summary>历史事件与用药</summary>';
+    out += statusRow('💧', '近期性行为', recent);
+    out += statusRow('💊', '用药与修正', medicationDisplay(rec));
+    if(pregnant || postpartum) out += '</details>';
+    out += '</div></article>';
+    return out;
+  }
+
+  // Unified header entry. No direct MVU writes from the panel.
+  function adultEditRpc(payload) {
+    return new Promise(function(resolve,reject) {
+      if(typeof eventOn !== 'function' || typeof eventEmit !== 'function') { reject(new Error('编辑桥接接口不可用')); return; }
+      var id = crypto.randomUUID(), handle, timer;
+      function stop() { clearTimeout(timer); if(handle && typeof handle.stop === 'function') handle.stop(); }
+      handle = eventOn('s8-independent:adult_status_v1.editor.response.v1',function(reply) {
+        if(!reply || reply.requestId !== id) return;
+        stop(); if(reply.ok) resolve(reply); else reject(new Error(reply.error || '操作失败'));
+      });
+      timer=setTimeout(function(){stop();reject(new Error('未收到保存确认。请关闭后检查当前资料，不要重复提交；确认已启用配套03脚本。'));},15000);
+      Promise.resolve(eventEmit('s8-independent:adult_status_v1.editor.request.v1',Object.assign({requestId:id},payload))).catch(function(e){stop();reject(e);});
+    });
+  }
+  async function openAdultEditor() {
+    if(document.getElementById('adultEditor')) return;
+    var dialog=document.createElement('dialog'); dialog.id='adultEditor';
+    function el(tag,text,parent) {var e=document.createElement(tag);if(text)e.textContent=text;(parent||dialog).appendChild(e);return e;}
+    function field(label,tag) {el('label',label);return el(tag||'input');}
+    el('h3','资料管理');
+    el('p','修改当前档案的资料，不改聊天正文。历史快照只读。');
+    var status=el('p','正在读取…'); status.setAttribute('role','status');
+    var close=el('button','关闭'), session=null, submitting=false, usable=true;
+    document.body.appendChild(dialog);dialog.showModal();
+    close.onclick=function(){if(!submitting)dialog.close();};
+    dialog.addEventListener('cancel',function(e){if(submitting)e.preventDefault();});
+    dialog.addEventListener('close',function(){usable=false;if(session)adultEditRpc({action:'cancel',token:session.token}).catch(function(){});dialog.remove();});
+    try {
+      session=await adultEditRpc({action:'open',messageId:getMsgId()});
+      if(!usable){adultEditRpc({action:'cancel',token:session.token}).catch(function(){});return;}
+      status.textContent='目标：第 '+session.messageId+' 楼 · swipe '+session.swipe+'。保存前会再次核对。';
+      // All controls remain inside the existing top-right editor dialog.
+      var identityTitle=el('p','女性user人设：先登记身份，不自动建档。切换酒馆人设后需在这里明确选择；改昵称不新建身份。');
+      var personaSelect=field('当前跟踪的人设','select'),none=el('option','不跟踪user人设',personaSelect);none.value='';
+      Object.values(session.persona.profiles).forEach(function(profile){var opt=el('option',profile.name+' · '+profile.age+'岁',personaSelect);opt.value=profile.id;});personaSelect.value=session.persona.activeId||'';
+      var personaName=field('人设名称'),personaAge=field('已确认年龄'),personaUse=el('button','切换跟踪人设'),personaNew=el('button','登记新的女性人设'),personaRename=el('button','重命名选中人设');personaAge.type='number';personaAge.min='16';personaName.maxLength=100;
+      async function editorAction(payload){
+        if(!usable||!session||submitting)return;submitting=true;close.disabled=true;
+        try{var reply=await adultEditRpc(Object.assign({token:session.token},payload));status.textContent=reply.reason;session=null;lastSig=null;render();}
+        catch(e){status.textContent=e.message;}
+        finally{submitting=false;usable=false;close.disabled=false;dialog.querySelectorAll('input,select,textarea,button').forEach(function(x){if(x!==close)x.disabled=true;});status.textContent+=' 请关闭后重新打开。';}
+      }
+      personaUse.onclick=function(){editorAction({action:'persona',mode:'select',profile:{id:personaSelect.value||null}});};
+      personaNew.onclick=function(){if(!window.confirm('确认这是新的人设身份，而不是改昵称？新身份不会继承旧人设档案。'))return;editorAction({action:'persona',mode:'create',profile:{name:personaName.value,age:Number(personaAge.value),gender:'female'}});};
+      personaRename.onclick=function(){editorAction({action:'persona',mode:'rename',profile:{id:personaSelect.value,name:personaName.value}});};
+      if(session.recoveryBackups && session.recoveryBackups.length){
+        el('h3','恢复备份与导出');
+        var backupSelect=field('选择本楼层备份','select'),backupDirection=field('恢复方向','select'),backupReason=field('核对说明','textarea');
+        session.recoveryBackups.forEach(function(b){var o=el('option',b.recordId+' · '+b.id,backupSelect);o.value=b.id;});
+        [['after','重解析后恢复此前确认结果'],['before','撤回到此前保存的原记录']].forEach(function(x){var o=el('option',x[1],backupDirection);o.value=x[0];});
+        var backupPreview=el('button','预览备份恢复'),backupApply=el('button','确认恢复'),backupText=el('pre'),backupPreviewId=null;backupApply.disabled=true;backupText.style.whiteSpace='pre-wrap';
+        [backupSelect,backupDirection,backupReason].forEach(function(e){e.onchange=e.oninput=function(){backupPreviewId=null;backupApply.disabled=true;};});
+        backupPreview.onclick=async function(){if(!usable||submitting)return;submitting=true;try{var p=await adultEditRpc({action:'previewRecoveryBackup',token:session.token,receiptId:backupSelect.value,direction:backupDirection.value,evidence:backupReason.value});backupPreviewId=p.previewId;backupText.textContent=JSON.stringify(p.summary,null,2);backupApply.disabled=false;}catch(e){status.textContent=e.message;}finally{submitting=false;}};
+        backupApply.onclick=function(){if(backupPreviewId&&window.confirm('只恢复预览所示结果，不修改前置楼层。确认？'))return editorAction({action:'applyRecovery',previewId:backupPreviewId});};
+      }
+      var exportBackup=el('button','导出恢复与周期证据（含私密变量，请妥善保存）'),clearBackup=el('button','已保存导出文件，释放恢复备份名额'),exportedBackupId=null;clearBackup.disabled=true;
+      exportBackup.onclick=async function(){if(!usable||submitting)return;submitting=true;try{var b=await adultEditRpc({action:'exportRecovery',token:session.token}),url=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MVU-本楼层恢复证据.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);exportedBackupId=b.exportId;clearBackup.disabled=false;}catch(e){status.textContent=e.message;}finally{submitting=false;}};
+      clearBackup.onclick=function(){if(exportedBackupId&&window.confirm('请先检查导出文件确实已保存。将移除本楼层恢复备份列表，不删除角色或周期历史。确认？'))return editorAction({action:'clearExportedRecovery',exportId:exportedBackupId,acknowledge:true});};
+
+      if(session.recoveryRecords && session.recoveryRecords.length){
+        el('h3','旧档案恢复（先预览，后确认）');
+        el('p','补齐真实依据可以重算；无法补齐历史时，可明确确认当前基准继续。不会自动清零，也不会自动认定未孕。');
+        var recoverySelect=field('恢复档案','select'),recoveryMode=field('恢复方式','select');
+        session.recoveryRecords.forEach(function(r,i){var o=el('option',r.name+' · '+r.id,recoverySelect);o.value=String(i);});
+        [['facts','补充明确的妊娠状态依据并重算'],['resume','确认当前基准接续（不证明旧历史）']].forEach(function(x){var o=el('option',x[1],recoveryMode);o.value=x[0];});
+        var recoveryNotice=el('p'),recoveryAt=field('当前剧情时刻（只读）'),recoveryRisk=field('保留累计值（只读，不在此改数值）'),recoveryDay=field('已确认当前周期日1–28'),recoveryStatus=field('已确认的妊娠状态','select'),recoveryLast=field('最后风险时刻（完整ISO；未知不要猜）'),recoveryNoRisk=field('确认为无待计历史风险；仅累计为0且最后时刻留空时适用'),recoveryWindow=field('开放48小时窗口（没有填null；有则填写startAt和maximum JSON）','textarea'),recoveryEvidence=field('恢复依据／人工接续说明','textarea'),recoveryAck=field('我确认接续以当前累计为人工起点，不代表过去已核算正确');
+        recoveryAt.readOnly=true;recoveryRisk.readOnly=true;recoveryDay.type='number';recoveryDay.min='1';recoveryDay.max='28';recoveryNoRisk.type='checkbox';recoveryAck.type='checkbox';recoveryEvidence.maxLength=500;recoveryWindow.rows=3;recoveryWindow.maxLength=1000;
+        [['','仍未知（不自动填未孕）'],['未孕','有明确依据：未孕'],['已孕','有明确依据：已孕'],['产后','有明确依据：产后']].forEach(function(x){var o=el('option',x[1],recoveryStatus);o.value=x[0];});
+        var recoveryPreviewButton=el('button','预览恢复结果（不保存）'),recoveryApplyButton=el('button','确认保存这次恢复'),recoveryPreviewText=el('pre'),recoveryPreview=null;
+        recoveryPreviewText.style.whiteSpace='pre-wrap';recoveryApplyButton.disabled=true;
+        function recoveryInvalidate(){recoveryPreview=null;recoveryApplyButton.disabled=true;recoveryPreviewText.textContent='';}
+        function recoveryInput(){var q={mode:recoveryMode.value,evidence:recoveryEvidence.value},r=session.recoveryRecords[Number(recoverySelect.value)];if(q.mode==='facts'){q.fields={pregnancyStatus:recoveryStatus.value||null};if(q.fields.pregnancyStatus!==null)q.fields.narrativeStateConfirmation={confirmed:true,source:'narrative',status:q.fields.pregnancyStatus,at:r.narrativeDatetime,evidence:q.evidence};}else{q.cycleDay=Number(recoveryDay.value);q.pregnancyStatus=recoveryStatus.value||null;q.lastHighRiskAt=recoveryLast.value.trim()||null;q.noPriorRiskConfirmed=recoveryNoRisk.checked===true;q.openWindow=JSON.parse(recoveryWindow.value);q.acknowledge=recoveryAck.checked===true;}return q;}
+        function recoveryShow(){if(!session||!usable)return;recoveryInvalidate();var r=session.recoveryRecords[Number(recoverySelect.value)];recoveryAt.value=r.narrativeDatetime||'';recoveryRisk.value=r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%';recoveryDay.value=r.cycleDay==null?'':String(r.cycleDay);recoveryStatus.value=r.pregnancyStatus||'';recoveryLast.value=r.lastHighRiskDate||'';recoveryWindow.value='null';recoveryNoRisk.checked=false;recoveryAck.checked=false;recoveryNotice.textContent=r.reason+'；'+r.missing.join('；')+(r.previousRecovery?'；本楼层有人工恢复备份，重解析后请核对是否仍生效':'');}
+        recoverySelect.onchange=recoveryShow;recoveryMode.onchange=recoveryInvalidate;
+        [recoveryDay,recoveryStatus,recoveryLast,recoveryNoRisk,recoveryWindow,recoveryEvidence,recoveryAck].forEach(function(x){x.oninput=recoveryInvalidate;x.onchange=recoveryInvalidate;});recoveryShow();
+        recoveryPreviewButton.onclick=async function(){if(!session||!usable||submitting)return;recoveryInvalidate();submitting=true;close.disabled=true;try{var request=recoveryInput(),recordId=session.recoveryRecords[Number(recoverySelect.value)].id,reply=await adultEditRpc({action:'previewRecovery',token:session.token,recordId:recordId,request:request});recoveryPreview={id:reply.previewId,recordId:recordId,input:JSON.stringify(request)};var s=reply.summary,labels={cycleDay:'周期日',pregnancyStatus:'妊娠状态',pregnancyRisk:'累计值',lastHighRiskDate:'最后风险时刻',decayAppliedDays:'已计衰减天数',riskLedgerStatus:'风险账本状态',narrativeDatetime:'剧情时间'};recoveryPreviewText.textContent='尚未保存\n累计：'+s.riskBefore+' → '+s.riskAfter+'\n计算状态：'+s.calculationStatus+'\n'+s.reason+'\n'+s.changes.map(function(c){return (labels[c.field]||c.field)+'：'+String(c.before)+' → '+String(c.after);}).join('\n')+'\n注意：\n'+s.limitations.join('\n');recoveryApplyButton.disabled=false;}catch(e){status.textContent=e.message;}finally{submitting=false;close.disabled=false;}};
+        recoveryApplyButton.onclick=function(){if(!session||!usable||submitting||!recoveryPreview)return;try{if(recoveryPreview.input!==JSON.stringify(recoveryInput())||recoveryPreview.recordId!==session.recoveryRecords[Number(recoverySelect.value)].id){recoveryInvalidate();status.textContent='资料已变化，请重新预览。';return;}}catch(e){recoveryInvalidate();status.textContent=e.message;return;}if(!window.confirm('请确认已阅读预览与限制。保存会留下原记录备份，不修改历史正文。'))return;return editorAction({action:'applyRecovery',previewId:recoveryPreview.id});};
+      }
+
+      if(session.repairRecords && session.repairRecords.length){
+        el('p','资料补全/纠正：只能提交有明确依据的事实。这里不直接输入累计概率，不保证补一个字段就能解除待核查。');
+        var repairSelect=field('需要补全的档案','select'),repairField=field('资料字段','select'),repairJson=field('字段内容（严格JSON；时间字符串需加双引号）','textarea'),repairEvidence=field('补全或纠正依据','textarea'),repairButton=el('button','校验并保存这项资料');
+        var timeApproval=field('仅时间倒退纠正：我已核对原时刻、新时刻及适用的周期位置'),timeDay=field('时间倒退纠正后的周期日（普通周期1–28；孕期/产后留空）');timeApproval.type='checkbox';timeDay.type='number';timeDay.min='1';timeDay.max='28';
+        session.repairRecords.forEach(function(r,i){var op=el('option',r.name+' · '+r.id,repairSelect);op.value=String(i);});
+        [['firstEvent','首次确认事件'],['medicationLedger','风险账本与检查点'],['narrativeDatetime','明确剧情时刻'],['age','已确认年龄']].forEach(function(pair){var op=el('option',pair[1],repairField);op.value=pair[0];});
+        repairJson.rows=10;repairJson.maxLength=100000;repairEvidence.maxLength=500;
+        function showRepair(){if(!session||!usable)return;repairJson.value=JSON.stringify(session.repairRecords[Number(repairSelect.value)].fields[repairField.value],null,2);timeApproval.checked=false;timeDay.value='';}
+        repairSelect.onchange=showRepair;repairField.onchange=showRepair;showRepair();
+        repairButton.onclick=function(){if(!session||!usable||submitting)return;var fields={};try{fields[repairField.value]=JSON.parse(repairJson.value);}catch(e){status.textContent='JSON格式不正确，未保存。';return;}var selected=session.repairRecords[Number(repairSelect.value)],edit={kind:'repair_facts',fields:fields,evidence:repairEvidence.value};if(repairField.value==='narrativeDatetime'&&Date.parse(fields.narrativeDatetime)<Date.parse(selected.fields.narrativeDatetime)){var needsCycle=['已孕','产后'].indexOf(selected.pregnancyStatus)<0;if(!timeApproval.checked||(needsCycle&&(!Number.isInteger(Number(timeDay.value))||Number(timeDay.value)<1||Number(timeDay.value)>28))){status.textContent='时间倒退需勾选确认；普通周期还须填写有依据的周期日。未保存。';return;}edit.timeCorrection={from:selected.fields.narrativeDatetime,to:fields.narrativeDatetime,cycleDay:needsCycle?Number(timeDay.value):null};}if(!window.confirm('确认这项事实有独立依据，允许按当前规则重新核对？'))return;return editorAction({action:'save',recordId:selected.id,edit:edit});};
+      }
+
+      if(session.pendingManual && session.pendingManual.length){
+        el('p','前面楼层有 '+session.pendingManual.length+' 批人工资料尚未恢复。不会自动覆盖当前剧情，请逐批核对。');
+        var carriedSelect=field('待核对资料来源','select'),carriedView=el('pre'),carriedEvidence=field('应用到当前楼层的核对依据','textarea'),carriedApply=el('button','核对后应用勾选资料');
+        carriedView.style.whiteSpace='pre-wrap';carriedView.style.maxHeight='240px';carriedView.style.overflow='auto';carriedEvidence.maxLength=500;
+        session.pendingManual.forEach(function(r,i){var option=el('option','来源楼层 '+r.originMessageId+' · '+r.count+' 项',carriedSelect);option.value=String(i);});
+        function showCarried(){if(!session||!usable)return;var r=session.pendingManual[Number(carriedSelect.value)];carriedView.textContent=JSON.stringify(r.facts,null,2)+'\n'+r.reason;}
+        var carriedChecks=el('div');
+        var originalShow=showCarried;
+        showCarried=function(){if(!session||!usable)return;originalShow();carriedChecks.replaceChildren();session.pendingManual[Number(carriedSelect.value)].facts.forEach(function(f){var label=el('label','',carriedChecks),box=el('input','',label);box.type='checkbox';box.dataset.key=f.key;label.appendChild(document.createTextNode(' '+f.recordId+' · '+f.edit.kind+' · '+JSON.stringify(f.edit)));el('br','',carriedChecks);});};
+        carriedSelect.onchange=showCarried;showCarried();
+        carriedApply.onclick=async function(){
+          if(submitting||!usable||!session)return;
+          if(!carriedEvidence.value.trim()){status.textContent='请先核对上方资料并填写依据。';return;}
+          if(!window.confirm('这会把上方旧人工事实应用到当前楼层，包括可能覆盖当前身体描述。确认已经逐项核对？'))return;
+          var chosen=session.pendingManual[Number(carriedSelect.value)],chosenKeys=Array.from(carriedChecks.querySelectorAll('input:checked')).map(function(x){return x.dataset.key;});
+          if(!chosenKeys.length){status.textContent='请勾选本次要应用的资料项。';return;}submitting=true;close.disabled=true;carriedApply.disabled=true;
+          try{var reply=await adultEditRpc({action:'recoverPending',token:session.token,receiptId:chosen.id,evidence:carriedEvidence.value,selectedKeys:chosenKeys});session=null;dialog.querySelectorAll('input,select,textarea,button').forEach(function(x){if(x!==close)x.disabled=true;});status.textContent=reply.reason;lastSig=null;render();}
+          catch(e){status.textContent=e.message;}
+          finally{submitting=false;close.disabled=false;usable=false;dialog.querySelectorAll('input,select,textarea,button').forEach(function(x){if(x!==close)x.disabled=true;});status.textContent+=' 请关闭后重新打开，读取最新资料。';}
+        };
+      }
+
+      if(session.journalPresent) {
+        if(session.journalNotice)el('p',session.journalNotice);
+        var archiveInfo=el('p','本楼层保留了 '+session.journalCount+' 项人工资料。重解析后可以尝试恢复，不用重新填写。');
+        var localChecks=el('div');(session.journalFacts||[]).forEach(function(f){var label=el('label','',localChecks),box=el('input','',label);box.type='checkbox';box.dataset.key=f.key;label.appendChild(document.createTextNode(' '+f.recordId+' · '+f.edit.kind));el('br','',localChecks);});
+        var restore=el('button','恢复勾选的本楼层资料'),forget=el('button','取消本楼层补充保护');
+        restore.disabled=!session.journalCount;
+        async function archiveAction(action) {
+          if(submitting||!usable||!session)return;
+          var selectedKeys=Array.from(localChecks.querySelectorAll('input:checked')).map(function(x){return x.dataset.key;});if(action==='restore'&&!selectedKeys.length){status.textContent='请勾选需要恢复的资料。';return;}
+          if(action==='forget'&&!window.confirm('只取消补充保护，不删除当前资料。以后重解析可能覆盖人工修改，确定继续？'))return;
+          submitting=true;close.disabled=true;restore.disabled=true;forget.disabled=true;
+          if(save)save.disabled=true;if(preview)preview.disabled=true;if(confirmCycle)confirmCycle.disabled=true;
+          try{var reply=await adultEditRpc({action:action,token:session.token,selectedKeys:selectedKeys});session=null;dialog.querySelectorAll('input,select,textarea,button').forEach(function(x){if(x!==close)x.disabled=true;});status.textContent=reply.reason;lastSig=null;render();}
+          catch(e){status.textContent=e.message;}
+          finally{submitting=false;close.disabled=false;archiveInfo.textContent='操作结束，请关闭后重新打开，读取最新资料。';}
+        }
+        restore.onclick=function(){archiveAction('restore');};forget.onclick=function(){archiveAction('forget');};
+      }
+      var choose=field('选择角色与资料','select'), items=[];
+      session.records.forEach(function(r){if(r.archiveEditError)el('p',r.name+'：归档证据暂不可编辑：'+r.archiveEditError);
+        items.push({record:r,kind:'body'});
+        items.push({record:r,kind:'dose_new'});
+        items.push({record:r,kind:'cycle_baseline'});
+        (r.doses||[]).forEach(function(d){items.push({record:r,kind:'dose',dose:d});});
+      });
+      items.forEach(function(item,i){var opt=el('option',item.record.name+' · '+(item.kind==='body'?'身体描述':item.kind==='dose_new'?'补录遗漏服药':item.kind==='cycle_baseline'?'周期基准核验':'服药记录 '+item.dose.id+(item.dose.archived?' · 已归档':'')+(item.dose.at?'':' · 缺少时间')),choose);opt.value=String(i);});
+      if(!items.length){status.textContent='没有正式档案可编辑；可使用上方人设登记或待核查资料补全。不能无依据强制建档。';return;}
+      var body=field('身体描述','textarea');body.maxLength=2000;
+      var confirmed=field('是否确认服药发生','select');
+      ['已确认','仍不确定'].forEach(function(t,i){var o=el('option',t,confirmed);o.value=i===0?'yes':'no';});
+      var time=field('剧情中的服药时间（未知可留空）');time.type='datetime-local';time.step='1';
+      var zone=field('剧情时区，例如 +08:00 或 Z');zone.placeholder='+08:00';
+      var evidence=field('补充或纠正依据');evidence.maxLength=500;
+      var anchorDay=field('可信基准对应的周期日（不是直接修改当前周期）');anchorDay.type='number';anchorDay.min='1';anchorDay.max='28';anchorDay.step='1';
+      var noReset=field('我已核对：基准至当前没有已知结算、重置或周期纠正');noReset.type='checkbox';
+      var reviewInfo=el('p');reviewInfo.setAttribute('role','status');
+      var tip=el('p','可补录原来没有的服药资料，ID由程序生成；时间未知可留空。这里只登记本模块约定的服药事件，不自动识别药物种类。本入口不直接修改累计值、事件ID或当前周期。周期基准需独立依据；普通核验只报告；另行预览并确认才纠正，不能拿当前面板数字自证。');
+      var save=el('button','保存并核对');save.className='adult-editor-save';
+      function visible(e,on){e.hidden=!on;if(e.previousElementSibling && e.previousElementSibling.tagName==='LABEL')e.previousElementSibling.hidden=!on;}
+      function select(){if(!session||!usable)return;var item=items[Number(choose.value)],isCycle=item.kind==='cycle_baseline',dose=(isCycle?item.record.cycleReviewAnchor:item.dose)||{};visible(body,item.kind==='body');visible(confirmed,item.kind==='dose'||item.kind==='dose_new');[time,zone,evidence].forEach(function(e){visible(e,item.kind!=='body');});[anchorDay,noReset].forEach(function(e){visible(e,isCycle);});reviewInfo.hidden=!isCycle;body.value=item.record.bodyStatus;confirmed.value=dose.confirmed?'yes':'no';
+        time.previousElementSibling.textContent=isCycle?'可信基准的剧情时间（必须有独立依据）':'剧情中的服药时间（未知可留空）';
+        time.value=dose.at ? dose.at.replace(/(?:Z|[+-]\d{2}:\d{2})$/,'') : '';
+        var tz=(dose.at||item.record.narrativeDatetime||'').match(/(?:Z|[+-]\d{2}:\d{2})$/);zone.value=tz?tz[0]:'';evidence.value='';anchorDay.value=isCycle&&dose.cycleDay?String(dose.cycleDay):'';noReset.checked=false;
+        var audit=item.record.cycleReviewAudit||{};reviewInfo.textContent=isCycle?('核验：'+(audit.reason||'尚无基准')+(audit.expectedDay!=null?'；预期 Day'+audit.expectedDay+'，记录 Day'+audit.submittedDay:'')+'。这里登记依据，不修正当前周期。'):'';}
+      choose.onchange=select;select();
+      // Prefer the panel-selected character while retaining one unified selector.
+      var preferred=items.findIndex(function(i){return i.record.id===activeProfile && i.kind==='dose' && !i.dose.at;});
+      if(preferred>=0){choose.value=String(preferred);select();}
+      var cyclePreview=null,preview=el('button','预览周期与账本纠正'),confirmCycle=el('button','确认应用此预览'),previewText=el('pre');
+      previewText.style.whiteSpace='pre-wrap';previewText.setAttribute('role','status');confirmCycle.disabled=true;
+      function clearCyclePreview(){cyclePreview=null;confirmCycle.disabled=true;previewText.textContent='';}
+      function cycleButtons(){if(!session||!usable)return;var yes=items[Number(choose.value)].kind==='cycle_baseline';preview.hidden=!yes;confirmCycle.hidden=!yes;previewText.hidden=!yes;clearCyclePreview();}
+      [time,zone,anchorDay,noReset,evidence].forEach(function(input){input.addEventListener('input',clearCyclePreview);});
+      choose.addEventListener('change',cycleButtons);cycleButtons();
+      function cycleBusy(b){submitting=b;close.disabled=b;choose.disabled=b;save.disabled=b;preview.disabled=b;[time,zone,anchorDay,noReset,evidence].forEach(function(e){e.disabled=b;});if(restore)restore.disabled=b;if(forget)forget.disabled=b;confirmCycle.disabled=b||!cyclePreview;if(!session||!usable){dialog.querySelectorAll('input,select,textarea,button').forEach(function(x){if(x!==close)x.disabled=true;});close.disabled=false;}}
+      preview.onclick=async function(){
+        if(submitting||!usable||!session)return;
+        clearCyclePreview();
+        var item=items[Number(choose.value)],a=item.record.cycleReviewAnchor;
+        var at=time.value?(time.value.length===16?time.value+':00':time.value)+zone.value.trim():null;
+        if(item.kind!=='cycle_baseline'||!a||at!==a.at||Number(anchorDay.value)!==a.cycleDay){status.textContent='请先保存可信基准，再关闭并重新打开；预览只使用已保存基准。';return;}
+        if(!noReset.checked){status.textContent='请先核对并勾选没有中途结算或重置。';return;}
+        cycleBusy(true);
+        try{
+          var reply=await adultEditRpc({action:'previewCycle',token:session.token,recordId:item.record.id,evidence:evidence.value});
+          cyclePreview=reply.previewId;
+          var s=reply.summary,lines=['仅预览，尚未保存。','剧情时间：'+s.at,'依据：'+s.evidence,'检查点保持原样。'];
+          s.fields.forEach(function(f){lines.push(f.field+'：'+String(f.before)+' → '+String(f.after));});
+          s.eventRates.forEach(function(e){lines.push('事件 '+e.eventId+'：阶段率 '+e.beforeBaseRate+' → '+e.afterBaseRate+'（Day '+e.cycleDay+'）');});
+          (s.linked||[]).forEach(function(f){lines.push(f.target+'：'+JSON.stringify(f.before)+' → '+JSON.stringify(f.after));});
+          if(!s.fields.length&&!s.eventRates.length)lines.push('核心数值未变化；确认仍会记录人工核对。');
+          if(s.partial)lines.push('仍有待核查的服药资料；未知部分不假定已匹配。');
+          lines.push('不会自动重放此纠正。重解析覆盖后须重新预览确认。');
+          previewText.textContent=lines.join('\n');status.textContent=reply.reason;
+        }catch(e){clearCyclePreview();status.textContent=e.message;}
+        finally{cycleBusy(false);}
+      };
+      confirmCycle.onclick=async function(){
+        if(submitting||!usable||!session||!cyclePreview)return;
+        if(!window.confirm('确认按上方预览同时保存周期与账本重算结果？不会修改检查点或聊天正文。'))return;
+        cycleBusy(true);
+        try{var reply=await adultEditRpc({action:'applyCycle',token:session.token,previewId:cyclePreview});status.textContent=reply.reason;lastSig=null;render();}
+        catch(e){status.textContent=e.message;}
+        finally{if(session)adultEditRpc({action:'cancel',token:session.token}).catch(function(){});session=null;dialog.querySelectorAll('input,select,textarea,button').forEach(function(x){if(x!==close)x.disabled=true;});clearCyclePreview();cycleBusy(false);[save,preview,confirmCycle,choose,restore,forget].forEach(function(b){if(b)b.disabled=true;});tip.textContent='操作结束，请关闭后重新打开核对实际数据。';}
+      };
+
+      save.onclick=async function(){
+        if(submitting||!usable||!session)return;
+        var item=items[Number(choose.value)],edit;
+        if(item.kind==='body') edit={kind:'body',value:body.value};
+        else {
+          if(time.value&&!/^(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(zone.value.trim())){status.textContent='请明确填写剧情时区，不能使用电脑时区猜测。';return;}
+          var at=time.value?(time.value.length===16?time.value+':00':time.value)+zone.value.trim():null;
+          edit=item.kind==='cycle_baseline'?{kind:'cycle_baseline',at:at,cycleDay:Number(anchorDay.value),evidence:evidence.value,noResetConfirmed:noReset.checked}:item.kind==='dose_new'?{kind:'dose_new',at:at,confirmed:confirmed.value==='yes',evidence:evidence.value}:{kind:'dose',doseId:item.dose.id,at:at,confirmed:confirmed.value==='yes',evidence:evidence.value};
+        }
+        clearCyclePreview();preview.disabled=true;submitting=true;save.disabled=true;close.disabled=true;choose.disabled=true;status.textContent='正在校验和保存，请勿切换聊天…';
+        try{
+          var reply=await adultEditRpc({action:'save',token:session.token,recordId:item.record.id,edit:edit});
+          session=null;dialog.querySelectorAll('input,select,textarea,button').forEach(function(x){if(x!==close)x.disabled=true;});if(restore)restore.disabled=true;if(forget)forget.disabled=true;
+          var prefix=reply.outcome==='complete'?'资料已保存，账本已重算。':reply.outcome==='partial'?'资料已保存，已核对部分已计算。':reply.outcome==='pending'?'资料已保存，但仍不能完成计算。':'';
+          status.textContent=prefix+reply.reason;lastSig=null;render();
+        }catch(e){status.textContent=e.message;}
+        finally{submitting=false;close.disabled=false;save.disabled=true;tip.textContent='本次操作结束。需要继续编辑时，请关闭后重新打开，以读取最新数据。';}
+      };
+    }catch(e){status.textContent=e.message;}
+  }
+
+  function shell(inner, title, sub) {
+    var open = true;
+    try { open = localStorage.getItem(LS_OPEN) !== '0'; } catch (e) {}
+    var tName = THEMES[((themeIndex() % THEMES.length) + THEMES.length) % THEMES.length].name;
+    var h = '<div class=' + Q + 'main-container' + (open ? ' open' : '') + Q + ' id=' + Q + 'mvuAdultShell' + Q + '>';
+    h += '<div class=' + Q + 'header' + Q + ' id=' + Q + 'mvuAdultHeader' + Q + '>';
+    h += '<div class=' + Q + 'header-left' + Q + '>';
+    h += '<div class=' + Q + 'fold-indicator' + Q + '><svg viewBox=' + Q + '0 0 24 24' + Q + '><path d=' + Q + 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z' + Q + '/></svg></div>';
+    h += '<div style=' + Q + 'min-width:0;flex:1;' + Q + '><div class=' + Q + 'header-title' + Q + '>' + esc(title || '状态监测终端') + '</div>';
+    h += '<div class=' + Q + 'header-sub' + Q + '>' + esc(sub || '') + '</div></div></div>';
+    h += '<div class=' + Q + 'controls-wrapper' + Q + ' id=' + Q + 'mvuAdultCtl' + Q + '>';
+    h += '<button type=' + Q + 'button' + Q + ' id=' + Q + 'mvuAdultEdit' + Q + ' style=' + Q + 'border:1px solid var(--border);border-radius:10px;background:var(--bg-card);color:var(--accent);padding:6px 9px;cursor:pointer;font:inherit;white-space:nowrap;' + Q + '>✎ 资料</button>';
+    h += '<div class=' + Q + 'menu-items' + Q + '><span class=' + Q + 'theme-tag' + Q + ' id=' + Q + 'mvuAdultTag' + Q + '>' + esc(tName) + '</span></div>';
+    h += '<div class=' + Q + 'icon-btn' + Q + ' id=' + Q + 'mvuAdultTheme' + Q + ' title=' + Q + '切换主题' + Q + '>';
+    h += '<div class=' + Q + 'icon-inner' + Q + '><svg viewBox=' + Q + '0 0 24 24' + Q + '><path d=' + Q + 'M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 01-4.4 2.26 5.4 5.4 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z' + Q + '/></svg></div></div>';
+    h += '<div class=' + Q + 'icon-btn' + Q + ' id=' + Q + 'mvuAdultMore' + Q + ' title=' + Q + '历史楼层' + Q + '>';
+    h += '<div class=' + Q + 'icon-inner' + Q + '><svg viewBox=' + Q + '0 0 24 24' + Q + '><circle cx=' + Q + '5' + Q + ' cy=' + Q + '12' + Q + ' r=' + Q + '2' + Q + '/><circle cx=' + Q + '12' + Q + ' cy=' + Q + '12' + Q + ' r=' + Q + '2' + Q + '/><circle cx=' + Q + '19' + Q + ' cy=' + Q + '12' + Q + ' r=' + Q + '2' + Q + '/></svg></div></div>';
+    h += '</div></div>';
+    h += '<div id=' + Q + 'mvuHistoryArea' + Q + (historyOpen ? '' : ' hidden') + '>' + navigation() + '</div>';
+    h += '<div class=' + Q + 'body' + Q + '><div class=' + Q + 'cards-wrap' + Q + '>' + inner + '</div></div>';
+    h += '<div class=' + Q + 'terminal-footer' + Q + ' id=' + Q + 'mvuFooterFold' + Q + ' role=' + Q + 'button' + Q + ' tabindex=' + Q + '0' + Q + ' aria-label=' + Q + '折叠面板' + Q + '>⌄</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function bindShell() {
+    bindViewControls();
+    var editButton=document.getElementById('mvuAdultEdit');
+    if(editButton)editButton.addEventListener('click',function(e){e.stopPropagation();openAdultEditor();});
+    var historyButton = document.getElementById('mvuAdultMore');
+    if (historyButton) historyButton.addEventListener('click', function () { historyOpen = !historyOpen; var area = document.getElementById('mvuHistoryArea'); if (area) area.hidden = !historyOpen; });
+    var shellEl = document.getElementById('mvuAdultShell');
+    var header = document.getElementById('mvuAdultHeader');
+    var ctl = document.getElementById('mvuAdultCtl');
+    var themeBtn = document.getElementById('mvuAdultTheme');
+    var moreBtn = document.getElementById('mvuAdultMore');
+    var tag = document.getElementById('mvuAdultTag');
+    var footer = document.getElementById('mvuFooterFold');
+    if (footer && shellEl) {
+      function foldFooter() { shellEl.classList.remove('open'); try { localStorage.setItem(LS_OPEN, '0'); } catch (e) {} }
+      footer.addEventListener('click', foldFooter);
+      footer.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); foldFooter(); } });
+    }
+    if (header && shellEl) header.addEventListener('click', function (ev) {
+      if (ctl && ctl.contains(ev.target)) return;
+      if (ev.target && ev.target.closest && ev.target.closest('.controls-wrapper')) return;
+      var open = shellEl.classList.toggle('open');
+      try { localStorage.setItem(LS_OPEN, open ? '1' : '0'); } catch (e) {}
+    });
+    if (moreBtn) moreBtn.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    if (themeBtn) themeBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var name = applyTheme(themeIndex() + 1);
+      if (tag) tag.textContent = name;
+    });
+  }
+
+  function notice(inner) {
+    return '<div class=' + Q + 'empty-state' + Q + '>' + inner + '</div>';
+  }
+  function errBox(t1, t2) {
+    return '<div class=' + Q + 'empty-state' + Q + ' style=' + Q + 'color:#d32f2f;' + Q + '>' + esc(t1)
+      + '<br><span style=' + Q + 'font-size:.82em;font-weight:800;' + Q + '>' + esc(t2) + '</span></div>';
+  }
+
+  function render() {
+    var r = readStatus();
+    var sig;
+    if (r.status === 'read_error') {
+      sig = 'err:' + String(viewFloor) + ':' + (r.message || '');
+      if (sig === lastSig) return;
+      lastSig = sig;
+      container.innerHTML = shell(errBox('⚠ 数据读取失败', r.message || '未知错误'), '状态监测终端', '数据读取失败');
+      bindShell();
+      return;
+    }
+    if (r.status === 'empty' || r.total === 0) {
+      sig = 'empty:' + String(viewFloor);
+      if (sig === lastSig) return;
+      lastSig = sig;
+      container.innerHTML = shell(notice('本楼层没有可读取的档案快照；尚未建档或历史变量已被清理。'), '状态监测终端', '只读 · 无档案');
+      bindShell();
+      return;
+    }
+    var records = r.visible || {};
+    var keys = Object.keys(records);
+    var sub = '多主题 · 阶段判色 · 多角色切换' + (viewFloor !== null ? (' · 历史第 ' + viewFloor + ' 楼') : '');
+    var inner = '';
+    if (r.hidden > 0) inner += '<div class=' + Q + 'minor-box' + Q + ' style=' + Q + 'margin-bottom:10px;' + Q + '><b>已隐藏 ' + r.hidden + ' 条：</b>年龄缺失或不足 16 岁。</div>';
+    if (keys.length === 0) inner += notice('当前没有年龄达标的角色');
+    if (keys.length && keys.indexOf(activeProfile) < 0) activeProfile = keys[0];
+    if (keys.length > 1) {
+      inner += '<div class=' + Q + 'profile-switch' + Q + ' role=' + Q + 'group' + Q + ' aria-label=' + Q + '切换角色' + Q + '>';
+      keys.forEach(function (id) {
+        inner += '<button data-profile-id=' + Q + esc(id) + Q + ' aria-pressed=' + Q + (id === activeProfile ? 'true' : 'false') + Q + '>' + esc(records[id].name || id) + '</button>';
+      });
+      inner += '</div>';
+    }
+    if (keys.length) inner += renderCard(activeProfile, records[activeProfile]);
+    sig = String(viewFloor) + ':' + activeProfile + ':' + inner;
+    if (sig === lastSig) return;
+    lastSig = sig;
+    container.innerHTML = shell(inner, '状态监测终端', sub);
+    bindShell();
+  }
+
+  var renderScheduled = false;
+  function scheduleRender() {
+    if (window[INSTANCE_KEY] && window[INSTANCE_KEY].token !== MY_TOKEN) return;
+    if (renderScheduled) return;
+    renderScheduled = true;
+    var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (fn) { setTimeout(fn, 16); };
+    raf(function () { renderScheduled = false; render(); });
+  }
+  function onVariableUpdate() { scheduleRender(); }
+
+  function lightSigValue(v) {
+    if (!isPlainObject(v) || !isPlainObject(v.stat_data)) return null;
+    var ns = v.stat_data[ROOT_NS];
+    if (!isPlainObject(ns)) return null;
+    var records = isPlainObject(ns.records) ? ns.records : {};
+    return JSON.stringify(Object.keys(records).sort().map(function (k) {
+      var r = isPlainObject(records[k]) ? records[k] : {};
+      return [k, r.name, r.age, r.species, r.pregnancyStatus, r.pregnancyRisk, r.baseRate, r.cycleDay, r.cyclePhase,
+        r.narrativeDatetime, r.settlementCountdown, r.cycleEndCountdown, r.daysSinceLastRiskAct, r.daysSinceLastSex,
+        r.gestationDays, r.pregnancyStartDate, r.postpartumStartDate, r.postpartumDays, r.firstEvent, r.recordStatus, r.riskLedgerStatus, r.riskAudit, r.pendingRecords, r.decayAppliedDays, r.currentProtection, r.medicationDoses, r.medicationRecalculation, r.physiologyStatus, r.bodyStatus, r.lastSettlementDate,
+        r.lastSettlementNote, r.carriedRisk, r.lastHighRiskDate, r.recentSexActs, r.$invalid];
+    }));
+  }
+  function lightSig() {
+    try { return lightSigValue(Mvu.getMvuData({ type: 'message', message_id: getMsgId() })); }
+    catch (e) { return 'err:' + ((e && e.message) ? e.message : String(e)); }
+  }
+
+  function cleanup() {
+    eventHandles.forEach(function (h) { try { if (h && typeof h.stop === 'function') h.stop(); } catch (e) {} });
+    eventHandles = [];
+    if (pollTimer !== null) { clearInterval(pollTimer); pollTimer = null; }
+  }
+  function startPolling() {
+    if (pollTimer !== null) return;
+    var pollSig = lightSig();
+    pollTimer = setInterval(function () {
+      if (window[INSTANCE_KEY] && window[INSTANCE_KEY].token !== MY_TOKEN) { cleanup(); return; }
+      var sig = lightSig();
+      if (sig !== pollSig) { pollSig = sig; scheduleRender(); }
+    }, POLL_MS);
+  }
+
+  async function init() {
+    if (initTried) return;
+    initTried = true;
+    var reason = await waitForMvuReady();
+    if (reason) {
+      lastSig = null;
+      container.innerHTML = shell(errBox('⚠ MVU 未就绪', reason + '\n可能原因：MVU 本体脚本未安装/未启用，或加载失败（网络、CDN 受限）。')
+        + '<div class=' + Q + 'action-row' + Q + '><button class=' + Q + 'mini-btn' + Q + ' id=' + Q + 'mvuAdultRetry' + Q + '>重试连接</button></div>', '状态监测终端', 'MVU 未就绪');
+      bindShell();
+      var rb = document.getElementById('mvuAdultRetry');
+      if (rb) rb.addEventListener('click', function () { initTried = false; lastSig = null; init(); });
+      return;
+    }
+    Mvu = panelApi();
+    if (!Mvu || typeof Mvu.getMvuData !== 'function') {
+      container.innerHTML = shell(errBox('⚠ MVU 接口缺失', 'S8 独立接口缺少 getMvuData。请确认 MVU 本体版本（本模块按 commit 438f9ff 编写）。'), '状态监测终端', '接口缺失');
+      bindShell();
+      return;
+    }
+    if (typeof getCurrentMessageId !== 'function') {
+      container.innerHTML = shell(errBox('⚠ 上下文接口缺失', 'getCurrentMessageId 不可用，无法确定面板所属楼层。'), '状态监测终端', '接口缺失');
+      bindShell();
+      return;
+    }
+    getMsgId = function () { return viewFloor === null ? getCurrentMessageId() : viewFloor; };
+    window[INSTANCE_KEY] = { token: MY_TOKEN, cleanup: cleanup };
+    if (typeof addEventListener === 'function') addEventListener('pagehide', cleanup, { once: true });
+    applyTheme(themeIndex());
+    render();
+    var updateEndedEvent = Mvu.events && Mvu.events.VARIABLE_UPDATE_ENDED;
+    if (typeof eventOn === 'function' && updateEndedEvent) eventHandles.push(eventOn(updateEndedEvent, onVariableUpdate));
+    startPolling();
+  }
+
+  await init();
+})();
+</script>
+</body>
