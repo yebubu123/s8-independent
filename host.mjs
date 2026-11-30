@@ -106,6 +106,12 @@ export function createHost(context, storage, assets, report = () => {}) {
         if (!active()) throw Error('当前聊天未启用 S8。');
         const target = scope(o, true);
         if (!target) return replaceSlot(o.message_id, data, o.swipe_id);
+        // On boot MVU can write the empty value it just read. Absence and {}
+        // represent the same empty chat-variable scope; keep the saved form.
+        if (o.type==='chat' && data && typeof data==='object' && !Array.isArray(data) && !Object.keys(data).length) {
+            const previous=target[0][target[1]];
+            if (previous===undefined || (previous && typeof previous==='object' && !Array.isArray(previous) && !Object.keys(previous).length)) return;
+        }
         target[0][target[1]] = structuredClone(data);
         if (o.type === 'chat') saveSoon(); else context().saveSettingsDebounced();
     }
