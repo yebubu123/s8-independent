@@ -67,29 +67,29 @@ export function createHost(context, storage, assets, report = () => {}, onSlotCh
         }
         return storage.readSlot(m, swipe);
     }
-    function patchMessage(m, replacement) {
+    function patchMessage(m, replacement, id) {
         if (m === replacement) return;
         m.extra = replacement.extra;
         if (replacement.swipe_info) m.swipe_info = replacement.swipe_info;
-        onSlotChange();
+        onSlotChange(id);
     }
     function replaceSlot(id, slot, sw) {
         if (!active()) throw Error('这个聊天尚未接续，S8 写入已停止。');
-        const {m, swipe} = select(id, sw);
+        const {m, i, swipe} = select(id, sw);
         if (!m || (m.swipe_id ?? 0) !== swipe) throw Error('目标回复已经切换。');
-        patchMessage(m, storage.replaceSlot(m, swipe, slot));
+        patchMessage(m, storage.replaceSlot(m, swipe, slot),i);
         saveSoon();
     }
     function replaceSlots(id, slots) {
         if (!active() || !Array.isArray(slots)) throw Error('无效的候选回复更新');
-        const {m} = select(id);
+        const {m,i} = select(id);
         if (!m || slots.length > Math.max(1, m.swipes?.length || 0, m.variables?.length || 0)) throw Error('候选回复已改变');
         let result = m;
         slots.forEach((value, i) => {
             if (value != null && storage.digest(readSlot(id, i)) !== storage.digest(value))
                 result = storage.replaceSlot(result, i, value);
         });
-        if (result !== m) { patchMessage(m, result); saveSoon(); }
+        if (result !== m) { patchMessage(m, result,i); saveSoon(); }
     }
     function scope(option = {}, writing = false) {
         const c = context(), type = option.type || 'message';

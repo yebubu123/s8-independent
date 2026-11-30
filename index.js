@@ -3,6 +3,9 @@ import {createHost, KEY, RUNNER_ID} from './host.mjs';
 import {transitionService, exportOldChat, flatten} from './transition.mjs';
 import {readSelected} from './readback.mjs';
 import {characterScriptControl, hasSavedS8, isOldWriter} from './startup.mjs';
+import {createLegacyFilter} from './legacy-content.mjs';
+import {createPresentation} from './presentation.mjs';
+import {createExtraHistory} from './extra-history.mjs';
 
 const base=new URL('.',import.meta.url), store=globalThis.S8Storage;
 const ctx=()=>SillyTavern.getContext();
@@ -16,6 +19,10 @@ let status='',preview=null,busy=false,paused=false;
 let legacyBookChat=null;
 function report(text){status=text; const label=document.querySelector('#s8-standalone-status');if(label)label.textContent=text;}
 const host=createHost(ctx,store,assets,report,schedulePanels);
+const legacy=createLegacyFilter(ctx,store,()=>host.active() && host.config()?.hideLegacyUpdates!==false);
+host.cleanLegacy=legacy.clean;
+host.extraHistory=createExtraHistory(ctx,host.cleanLegacy,()=>Promise.all([import('/scripts/extensions/regex/engine.js'),import('/scripts/openai.js')]));
+globalThis.s8IndependentFilterLegacyHistory=rows=>{legacy.forGeneration(rows);};
 const helper=()=>{
     const api=globalThis.TavernHelper;
     if(!api?.getScriptTrees)throw Error('请先启用酒馆助手和当前角色卡的脚本权限。');
@@ -252,52 +259,30 @@ function refresh(){
     for(const op of ['native','pause','restore'])box.querySelector('[data-op='+op+']').hidden=!cfg?.installed;
     box.querySelector('[data-op=rollback]').hidden=!cfg?.installed && mode!=='legacy';
     box.querySelector('[data-op=pause]').textContent=cfg?.installed&&!cfg.enabled?'重新启用 S8':'暂停 S8';
-    box.querySelector('input').checked=host.config()?.summary??Object.values(assets.worldbook.entries).some(e=>e.comment.includes('摘要')&&!e.disable);
+    box.querySelector('[data-setting=summary]').checked=cfg?.summary??Object.values(assets.worldbook.entries).some(e=>e.comment.includes('摘要')&&!e.disable);
+    const hide=box.querySelector('[data-setting=legacy]');
+    hide.checked=cfg?.hideLegacyUpdates!==false;
+    hide.parentElement.hidden=!host.active()||!Object.keys(ctx().chatMetadata?.[KEY]?.legacySlots||{}).length;
     box.querySelectorAll('button').forEach(b=>b.disabled=busy);
 }
 function mount(){
     const target=document.querySelector('#extensions_settings2')||document.querySelector('#extensions_settings');
     if(!target||document.querySelector('#s8-standalone'))return;
     const box=document.createElement('div');box.id='s8-standalone';box.className='inline-drawer';
-    box.innerHTML='<div class="inline-drawer-toggle inline-drawer-header"><b>S8 独立 MVU · 接续</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><p class="s8-scope"></p><p class="s8-start-hint"></p><div class="s8-actions"></div><label><input type="checkbox"> 发送当前角色状态摘要</label><p id="s8-standalone-status" role="status"></p></div>';
+    box.innerHTML='<div class="inline-drawer-toggle inline-drawer-header"><b>S8 独立 MVU · 接续</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><p class="s8-scope"></p><p class="s8-start-hint"></p><div class="s8-actions"></div><label><input type="checkbox" data-setting="summary"> 发送当前角色状态摘要</label><label class="s8-legacy-choice"><input type="checkbox" data-setting="legacy"> 隐藏本卡已接续的旧 S8 更新块（界面和模型历史）</label><p id="s8-standalone-status" role="status"></p></div>';
     for(const [key,label] of Object.entries({start:'一键启动 S8',backup:'下载聊天备份',preview:'预览接续',activate:'确认接续',native:'打开 MVU 内设',pause:'暂停 S8',rollback:'导出旧格式副本',restore:'恢复旧卡配置'})){
         const b=document.createElement('button');b.type='button';b.dataset.op=key;b.textContent=label;b.className='menu_button';b.onclick=()=>action(key);box.querySelector('.s8-actions').append(b);
     }
-    box.querySelector('input').onchange=e=>{const cfg=host.config();if(!cfg){report('请先完成本卡接续。');refresh();return;}cfg.summary=e.target.checked;ctx().saveSettingsDebounced();};
+    box.querySelector('[data-setting=summary]').onchange=e=>{const cfg=host.config();if(!cfg){report('请先完成本卡接续。');refresh();return;}cfg.summary=e.target.checked;ctx().saveSettingsDebounced();};
+    box.querySelector('[data-setting=legacy]').onchange=e=>{const cfg=host.config();if(!cfg||!host.active())return;cfg.hideLegacyUpdates=e.target.checked;ctx().saveSettingsDebounced();schedulePanels();};
     target.append(box);report(status);refresh();
 }
-let queued=false;
-function schedulePanels(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;panels();});}
-const observer=new IntersectionObserver(items=>{for(const item of items){if(item.isIntersecting)mountFrame(item.target);}});
-function mountFrame(slot){
-    if(!slot.isConnected||!host.active())return;
-    const id=Number(slot.dataset.id),m=ctx().chat[id];if(!m)return;
-    const swipe=m.swipe_id??0;
-    const bind=host.identity()+'|'+id+'|'+swipe;
-    if(slot.firstChild && slot.dataset.bind===bind)return;
-    const frame=document.createElement('iframe');frame.title='S8 生理状态面板';frame.loading='lazy';frame.src=new URL('panel.html',base).href;
-    Object.assign(frame.dataset,{s8MessageId:String(id),s8ChatId:String(ctx().chatId),s8SwipeId:String(swipe),s8Card:host.card()});
-    frame.onload=()=>{try{const doc=frame.contentDocument;const resize=()=>{frame.style.height=Math.max(90,Math.ceil(doc.body.getBoundingClientRect().height)+12)+'px';};new frame.contentWindow.ResizeObserver(resize).observe(doc.body);resize();}catch{}};
-    slot.dataset.bind=bind;slot.replaceChildren(frame);
-}
-function panels(){
-    mount();const enabled=host.active();
-    for(const el of document.querySelectorAll('#chat .mes[mesid]')){
-        const id=Number(el.getAttribute('mesid')),m=ctx().chat[id],sw=m?.swipe_id??0;
-        let slot=el.querySelector('.s8-independent-slot');
-        const hasData=m && !m.is_user && (m.extra?.s8_mvu_v1?.swipes?.[sw] || m.swipe_info?.[sw]?.extra?.s8_mvu_v1?.swipes?.[sw] ||
-            (m.variables?.[sw]?.stat_data?.adult_status_v1 && (!ctx().chatMetadata?.[KEY]?.legacySlots || ctx().chatMetadata[KEY].legacySlots[id+'.'+sw])));
-        if(!enabled||!hasData){if(slot){observer.unobserve(slot);slot.remove();}continue;}
-        if(!slot){slot=document.createElement('section');slot.className='s8-independent-slot';slot.dataset.id=id;el.querySelector('.mes_text')?.after(slot);observer.observe(slot);}
-        else if(slot.firstChild && slot.dataset.bind!==host.identity()+'|'+id+'|'+sw)mountFrame(slot);
-    }
-}
+const presentation=createPresentation({context:ctx,host,clean:legacy.clean,panelUrl:new URL('panel.html',base).href});
+function schedulePanels(id){mount();presentation.schedule(Number.isSafeInteger(id)&&id>=0?id:undefined);}
 mount();
 const c=ctx();
 for(const type of ['APP_READY','CHAT_CHANGED','MESSAGE_SWIPED','MESSAGE_UPDATED','MESSAGE_RECEIVED','CHARACTER_MESSAGE_RENDERED']){
-    if(c.eventTypes[type])c.eventSource.on(c.eventTypes[type],()=>{if(type==='CHAT_CHANGED'){preview=null;legacyBookChat=null;report('');remountChangedFrames();}if(type==='CHAT_CHANGED'||type==='APP_READY'){setTimeout(reconcileRunner,300);}refresh();schedulePanels();});
+    if(c.eventTypes[type])c.eventSource.on(c.eventTypes[type],id=>{if(type==='CHAT_CHANGED'){preview=null;legacyBookChat=null;report('');remountChangedFrames();}if(type==='CHAT_CHANGED'||type==='APP_READY'){setTimeout(reconcileRunner,300);refresh();schedulePanels();}else{refresh();schedulePanels(id);}});
 }
-const chat=document.querySelector('#chat');
-if(chat)new MutationObserver(events=>{if(events.some(e=>[...e.addedNodes].some(n=>n.nodeType===1&&(n.matches('.mes')||n.querySelector('.mes')))))schedulePanels();}).observe(chat,{childList:true,subtree:true});
 schedulePanels();
 setTimeout(reconcileRunner,600);
