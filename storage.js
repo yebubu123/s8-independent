@@ -171,9 +171,15 @@
             throw Error('[S8Storage] No matching swipe for this S8 record');
         return record;
     }
+    function generationTime(value) {
+        // ST supplies Date objects in memory, including from another iframe, and ISO strings after reload.
+        if (Object.prototype.toString.call(value) !== '[object Date]') return value;
+        check(Number.isFinite(Date.prototype.getTime.call(value)), 'Invalid swipe generation time');
+        return Date.prototype.toISOString.call(value);
+    }
     function identity(msg, i) {
         const info = msg.swipe_info?.[i];
-        if (info?.gen_started && info?.gen_finished) return digest([info.gen_started,info.gen_finished]);
+        if (info?.gen_started && info?.gen_finished) return digest([generationTime(info.gen_started),generationTime(info.gen_finished)]);
         return typeof msg.swipes?.[i] === 'string' ? digest(msg.swipes[i]) : null;
     }
     function persist(msg, i, record) {
