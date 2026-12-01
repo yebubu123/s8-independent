@@ -499,7 +499,7 @@ function showPanelDialog(dialog) {
     if (!('records' in ns) || ns.records === undefined) return { status: 'empty', total: 0, hidden: 0 };
     if (!isPlainObject(ns.records)) return { status: 'read_error', message: 'stat_data.' + ROOT_NS + '.records 不是字典对象（实际：' + typeOf(ns.records) + '）。数据可能已损坏。' };
     var keys = Object.keys(ns.records);
-    if (keys.length === 0) return { status: 'empty', total: 0, hidden: 0 };
+    if (keys.length === 0) return { status: 'empty', total: 0, hidden: 0, pendingCount: isPlainObject(ns.pendingRecords) ? Object.keys(ns.pendingRecords).length : 0 };
     for (var ci = 0; ci < keys.length; ci++) {
       if (!isPlainObject(ns.records[keys[ci]])) {
         return { status: 'read_error', message: 'stat_data.' + ROOT_NS + '.records[' + JSON.stringify(keys[ci]) + '] 不是对象（实际：' + typeOf(ns.records[keys[ci]]) + '）。数据可能已损坏。' };
@@ -1157,10 +1157,10 @@ async function openAdultResumeEditor() {
       return;
     }
     if (r.status === 'empty' || r.total === 0) {
-      sig = 'empty:' + String(viewFloor);
+      sig = 'empty:' + String(viewFloor) + ':' + (r.pendingCount || 0);
       if (sig === lastSig) return;
       lastSig = sig;
-      container.innerHTML = shell(notice('本楼层没有可读取的档案快照；尚未建档或历史变量已被清理。'), '状态监测终端', '只读 · 无档案');
+      container.innerHTML = shell(notice(r.pendingCount ? '本楼层正式档案 0 条，另有 ' + r.pendingCount + ' 条待核查资料。' : '本楼层没有可展示的正式档案。'), '状态监测终端', '只读 · 无档案');
       bindShell();
       return;
     }
@@ -1221,7 +1221,7 @@ async function openAdultResumeEditor() {
     var ns = v.stat_data[ROOT_NS];
     if (!isPlainObject(ns)) return null;
     var records = isPlainObject(ns.records) ? ns.records : {};
-    return JSON.stringify(Object.keys(records).sort().map(function (k) {
+    return (isPlainObject(ns.pendingRecords) ? Object.keys(ns.pendingRecords).length : 0) + ':' + JSON.stringify(Object.keys(records).sort().map(function (k) {
       var r = isPlainObject(records[k]) ? records[k] : {};
       return [k, r.name, r.age, r.species, r.pregnancyStatus, r.pregnancyRisk, r.baseRate, r.cycleDay, r.cyclePhase,
         r.narrativeDatetime, r.settlementCountdown, r.cycleEndCountdown, r.daysSinceLastRiskAct, r.daysSinceLastSex,

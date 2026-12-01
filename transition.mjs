@@ -1,5 +1,6 @@
 import {KEY, RUNNER_ID} from './host.mjs';
-import {hasSavedS8, isOldWriter, sameReply} from './startup.mjs';
+import {hasLegacyFields, hasSavedS8, isOldWriter, sameReply} from './startup.mjs';
+import * as legacyText from './legacy-content.mjs';
 
 const clone = structuredClone;
 export const flatten = tree => tree.flatMap(x => x.type === 'folder' ? x.scripts : [x]);
@@ -25,24 +26,41 @@ function privateFilters(assets) {
     return result;
 }
 export function describe(c, store) {
-    let prior = null, newest = null;
-    for (let i=c.chat.length-1;i>=0;i--) {
-        const m=c.chat[i], swipe=m.swipe_id??0, s=store.readSlot(m,swipe);
-        if (Object.keys(s).length && !newest) newest={i,swipe,s};
-        if (s.stat_data?.adult_status_v1) {prior={i,swipe,s};break;}
-    }
-    const start=prior || newest;
-    const records=start?.s.stat_data?.adult_status_v1?.records || {};
     const message=c.chat.at(-1);
-    return {floor:start?.i??-1,swipe:start?.swipe??0,records:Object.keys(records).length,
-        pending:Object.keys(start?.s.stat_data?.adult_status_v1?.pendingRecords||{}).length,
+    let source='empty', floor=-1, swipe=0, slot={}, issue='';
+    const variables=c.chatMetadata?.variables;
+    const chatSlot=hasLegacyFields(variables)?store.projectLegacySlot(variables):{};
+    for (let i=c.chat.length-1;i>=0;i--) {
+        const m=c.chat[i], selected=m.swipe_id??0, data=store.readSlot(m,selected);
+        if(!Object.keys(data).length)continue;
+        source='message';floor=i;swipe=selected;slot=data;
+        break;
+    }
+    if(source==='empty' && hasSavedS8(c.chat)){
+        issue='当前选中的回复没有 S8 档案，但其他候选留有资料。请切回有档案的候选后重新预览。';
+    }else if(source==='empty' && Object.keys(chatSlot).length){
+        source='chat';floor=c.chat.length-1;swipe=message?.swipe_id??0;slot=chatSlot;
+        if(!message)issue='当前没有可绑定的末楼，请先打开需要接续的聊天。';
+    }
+    if(source!=='empty' && !issue){
+        const missing=[];
+        if(!slot.stat_data?.adult_status_v1)missing.push('stat_data.adult_status_v1');
+        if(slot.schema===undefined)missing.push('schema');
+        if(missing.length){
+            const label=source==='chat'?'聊天级档案':'第 '+floor+' 楼第 '+(swipe+1)+' 个候选';
+            issue=label+' 缺少 '+missing.join('、')+'。请先备份，从已确认对应的原始快照恢复缺项后重新预览；若要从较早的完整快照继续，可在那一楼开分支。';
+        }
+    }
+    const records=slot.stat_data?.adult_status_v1?.records||{};
+    return {source,issue,floor,swipe,records:Object.keys(records).length,
+        pending:Object.keys(slot.stat_data?.adult_status_v1?.pendingRecords||{}).length,
         ledgers:Object.values(records).filter(x=>x?.medicationLedger!=null).length,
-        sidecars:Object.keys(start?.s||{}).filter(k=>k.startsWith('_adult_status_')),
-        digest:store.digest(start?.s||{}), last:message, lastText:message?.mes, lastSwipe:message?.swipe_id??0,
-        count:c.chat.length, latestOwned:newest?.i??-1};
+        sidecars:Object.keys(slot).filter(k=>k.startsWith('_adult_status_')),
+        digest:store.digest(slot), chatDigest:store.digest(chatSlot), last:message,lastText:message?.mes,
+        lastSwipe:message?.swipe_id??0,count:c.chat.length,latestOwned:source==='message'?floor:-1};
 }
 export function exportOldChat(rows, store) {
-    return globalThis.S8Export.exportOldChat(rows, store);
+    return globalThis.S8Export.exportOldChat(rows, store, legacyText);
 }
 export function transitionService({host,store,assets,helper,common,access,readSaved,refreshBooks}) {
     let busy=false;
@@ -56,7 +74,8 @@ export function transitionService({host,store,assets,helper,common,access,readSa
     function verifyStart(p, token) {
         host.assertHere(token); checkIdle();
         const now=describe(host.getContext(),store);
-        if (p.last!==now.last || p.lastText!==now.lastText || p.count!==now.count || p.lastSwipe!==now.lastSwipe || p.floor!==now.floor || p.swipe!==now.swipe || p.digest!==now.digest)
+        if(now.issue)throw Error(now.issue);
+        if (p.last!==now.last || p.lastText!==now.lastText || p.count!==now.count || p.lastSwipe!==now.lastSwipe || p.floor!==now.floor || p.swipe!==now.swipe || p.digest!==now.digest || p.source!==now.source || p.chatDigest!==now.chatDigest)
             throw Error('预览后的消息或快照已改变，请重新预览。');
     }
     async function configure(verify, journal, freshOnly) {
@@ -147,26 +166,32 @@ export function transitionService({host,store,assets,helper,common,access,readSa
         h.updateScriptTreesWith(xs=>walk(xs.filter(x=>x.id!==RUNNER_ID),x=>olds.some(o=>o.id===x.id)?{...x,enabled:false}:x).concat(runner),{type:'character'});
         rc.enabled=true; rc.installed=true;
     }
-    async function activate(p,{freshOnly=false}={}) {
+    async function activate(p,{freshOnly=false,acceptChatSource=false}={}) {
         if(busy)throw Error('接续正在进行。');busy=true;
         const c=host.getContext(),token=host.identity(c),avatar=host.card(c),journal=[];
         const prevCfg=clone(host.config(c)||null),prevMeta=clone(c.chatMetadata[KEY]||null);
-        let saved=false;
+        let attemptedSave=false,started=false;
         try{
             const verify=()=>{
                 verifyStart(p,token);
                 if(freshOnly && hasSavedS8(c.chat,c.chatMetadata)) throw Error('发现已有 S8 数据，请下载聊天备份并预览接续。');
             };
-            verify();host.suspend(true);
+            verify();
+            if(p.source==='chat' && !acceptChatSource)
+                throw Error('请核对聊天级档案并明确确认以当前末楼及选中候选作为新接续起点。');
+            host.suspend(true);started=true;
             // Verify the selected slot on disk first. No need to regenerate model output.
-            const inspect=freshOnly?(row,i)=>{
-                if(i===0?hasSavedS8([],row.chat_metadata):hasSavedS8([row]))
+            const inspect=freshOnly||p.source==='chat'?(row,i)=>{
+                if((i===0 && freshOnly && hasSavedS8([],row.chat_metadata)) || (i>0 && hasSavedS8([row])))
                     throw Error('已保存的聊天中有 S8 数据。请重新打开聊天后预览接续。');
                 if(i>0 && !sameReply(row,c.chat[i-1]))
                     throw Error('已保存的回复与当前页面不一致，请重新打开此聊天再启动。');
             }:undefined;
             const rows=await readSaved(c,[0,p.floor+1],inspect);verify();
-            if(rows.length!==c.chat.length+1 || (p.floor>=0 && store.digest(store.readSlot(rows[p.floor+1],p.swipe))!==p.digest))
+            const legacyChat=rows[0]?.chat_metadata?.variables??{};
+            const chatSlot=hasLegacyFields(legacyChat)?store.projectLegacySlot(legacyChat):{};
+            if(rows.length!==c.chat.length+1 || store.digest(chatSlot)!==p.chatDigest ||
+                (p.source==='message' && (!sameReply(rows[p.floor+1],c.chat[p.floor]) || store.digest(store.readSlot(rows[p.floor+1],p.swipe))!==p.digest)))
                 throw Error('磁盘档案与预览不同。请先保存聊天并重新预览。');
             await configure(verify,journal,freshOnly);
             verify();
@@ -174,17 +199,24 @@ export function transitionService({host,store,assets,helper,common,access,readSa
             if(current.m){
                 const m=current.m, i=current.i, sw=current.swipe;
                 const ns={stat_data:{adult_status_v1:{records:{},pendingRecords:{}}},schema:{type:'object',properties:{adult_status_v1:{type:'object'}}},initialized_lorebooks:{'S8-Independent-v1':[]}};
-                const updated=p.floor>=0?store.migrate(m,sw,{chatId:c.chatId,messageId:i}):store.initialize(m,sw,ns,{chatId:c.chatId,messageId:i});
+                const scope={chatId:c.chatId,messageId:i};
+                let updated;
+                if(p.source==='message')updated=store.migrate(m,sw,scope);
+                else if(p.source==='chat')updated=store.initialize(m,sw,chatSlot,{...scope,origin:'chatVariables'});
+                else updated=store.initialize(m,sw,ns,scope);
                 const oldExtra=m.extra,oldInfo=m.swipe_info;
                 journal.push(async()=>{m.extra=oldExtra;m.swipe_info=oldInfo;});
                 host.patchMessage(m,updated);
             }
             c.chatMetadata[KEY]={...prevMeta,ready:false,phase:'verifying',version:1,sourceChat:c.chatId,cutoverFloor:current.i,
-                legacySlots:prevMeta?.legacySlots??legacyIndex(c.chat,store)};
-            c.saveSettingsDebounced();await c.saveChat(); saved=true;
+                legacySlots:prevMeta?.legacySlots??legacyIndex(c.chat,store),
+                legacyChatDigest:prevMeta?.legacyChatDigest??store.ownedDigest(chatSlot)};
+            if(!Object.hasOwn(c.chatMetadata[KEY],'chatVariables') && Object.keys(chatSlot).length)c.chatMetadata[KEY].chatVariables=chatSlot;
+            c.saveSettingsDebounced();attemptedSave=true;await c.saveChat();
             host.assertHere(token);
             const disk=await readSaved(c,[0,current.i+1]);
-            if(disk[0]?.chat_metadata?.[KEY]?.phase!=='verifying' || current.m &&
+            const diskMeta=disk[0]?.chat_metadata?.[KEY];
+            if(diskMeta?.phase!=='verifying' || store.digest(diskMeta.chatVariables??{})!==store.digest(c.chatMetadata[KEY].chatVariables??{}) || current.m &&
                 (!store.has(disk[current.i+1],current.swipe) || store.digest(store.readSlot(disk[current.i+1],current.swipe))!==store.digest(store.readSlot(current.m,current.swipe))))
                 throw Error('接续保存回读未通过。');
             host.assertHere(token);
@@ -194,7 +226,8 @@ export function transitionService({host,store,assets,helper,common,access,readSa
             host.assertHere(token);
             host.suspend(false,token);return true;
         }catch(e){
-            if(saved){host.suspend(true,token);throw Error('接续结果待确认，请重新打开本聊天并核对快照。'+e.message);}
+            if(!started)throw e;
+            if(attemptedSave){host.suspend(true,token);throw Error('接续结果待确认，请重新打开本聊天并核对快照。'+e.message);}
             for(const undo of journal.reverse()){try{await undo();}catch(error){console.error('S8 恢复配置失败',error);}}
             if(prevCfg)host.settings(c).cards[avatar]=prevCfg;else delete host.settings(c).cards[avatar];
             if(prevMeta)c.chatMetadata[KEY]=prevMeta;else delete c.chatMetadata[KEY];

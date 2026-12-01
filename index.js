@@ -3,7 +3,7 @@ import {createHost, KEY, RUNNER_ID} from './host.mjs';
 import {transitionService, exportOldChat, flatten} from './transition.mjs';
 import {readSelected} from './readback.mjs';
 import {characterScriptControl, hasSavedS8, isOldWriter} from './startup.mjs';
-import {createLegacyFilter} from './legacy-content.mjs';
+import {createLegacyFilter,sameHostNarrative} from './legacy-content.mjs';
 import {createPresentation} from './presentation.mjs';
 import {createExtraHistory} from './extra-history.mjs';
 
@@ -17,10 +17,24 @@ const resource=async name=>{
 const [assets, buttons]=await Promise.all([resource('assets.json'),resource('buttons.json')]);
 let status='',preview=null,busy=false,paused=false;
 let legacyBookChat=null;
-function report(text){status=text; const label=document.querySelector('#s8-standalone-status');if(label)label.textContent=text;}
-const host=createHost(ctx,store,assets,report,schedulePanels);
-const legacy=createLegacyFilter(ctx,store,()=>host.active() && host.config()?.hideLegacyUpdates!==false);
+function report(text,saveState){
+    status=text;
+    const label=document.querySelector('#s8-standalone-status');if(label)label.textContent=text;
+    if(saveState?.save){
+        const retry=document.querySelector('#s8-standalone [data-op=resave]');
+        if(retry)retry.hidden=!saveState.failed;
+        if(saveState.failed)globalThis.toastr?.warning(text,'S8');
+    }
+}
+const host=createHost(ctx,store,assets,report,schedulePanels,readSaved);
+const legacy=createLegacyFilter(ctx,store,()=>host.active() && host.config()?.hideLegacyUpdates!==false,()=>{
+    const c=ctx(),meta=c.chatMetadata?.[KEY],cfg=host.config();
+    return !c.groupId && !!cfg?.installed && meta?.ready && meta.sourceChat===c.chatId;
+});
 host.cleanLegacy=legacy.clean;
+host.replayLegacy=legacy.replay;
+host.privateUpdateRanges=legacy.privateUpdateRanges;
+host.sameHostNarrative=sameHostNarrative;
 host.extraHistory=createExtraHistory(ctx,host.cleanLegacy,()=>Promise.all([import('/scripts/extensions/regex/engine.js'),import('/scripts/openai.js')]));
 globalThis.s8IndependentFilterLegacyHistory=rows=>{legacy.forGeneration(rows);};
 const helper=()=>{
@@ -33,8 +47,10 @@ async function access(route,payload){
     if(!response.ok)throw Error('酒馆保存接口 '+response.status+' '+route);
     return response.json();
 }
-const readSaved=async(c,indices,inspect)=>readSelected(await fetch('/api/chats/get',{method:'POST',headers:c.getRequestHeaders(),
-    body:JSON.stringify({ch_name:c.characters[c.characterId].name,avatar_url:host.card(c),file_name:c.chatId})}),indices,inspect);
+async function readSaved(c,indices,inspect){
+    return readSelected(await fetch('/api/chats/get',{method:'POST',headers:c.getRequestHeaders(),
+        body:JSON.stringify({ch_name:c.characters[c.characterId].name,avatar_url:host.card(c),file_name:c.chatId})}),indices,inspect);
+}
 const common={
     buttons,
     loader:()=>`// S8_INDEPENDENT_LOADER_V1
@@ -98,7 +114,8 @@ function title(){
 }
 function textMetric(p){
     const base=p.floor>=0?'第 '+p.floor+' 楼 · 第 '+(p.swipe+1)+' 个候选回复':'从当前楼建立新的 S8 起点';
-    return base+'\n正式档案 '+p.records+'　待核查 '+p.pending+'　账本 '+p.ledgers+'\n附属记录 '+p.sidecars.length+' 类';
+    const origin=p.source==='chat'?'只有聊天级档案。确认后从此回复接着计算，更早楼层没有可恢复的快照。\n':'';
+    return origin+base+'\n正式档案 '+p.records+'　待核查 '+p.pending+'　账本 '+p.ledgers+'\n附属记录 '+p.sidecars.length+' 类'+(p.issue?'\n'+p.issue:'');
 }
 function runnerReady(){
     const key=host.identity();
@@ -196,6 +213,7 @@ async function action(which){
     try{
         const c=ctx();if(!c.chatId||!host.card(c)||c.groupId)throw Error('请打开单角色聊天。');
         if(which==='start')await startCard();
+        if(which==='resave')await host.retrySave();
         if(which==='preview'){
             preview={key:host.identity(),data:service.describe()}; report(textMetric(preview.data));}
         if(which==='backup' || which==='rollback'){
@@ -207,10 +225,13 @@ async function action(which){
         if(which==='activate'){
             if(!preview||preview.key!==host.identity())throw Error('请先点「预览接续」。');
             if(host.active())throw Error('当前聊天已接续，可直接打开 MVU 内设。');
+            if(preview.data.issue)throw Error(preview.data.issue);
             if(preview.data.floor<0 && hasSavedS8(c.chat,c.chatMetadata))
                 throw Error('当前选中的回复没有接续起点，但此聊天留有 S8 资料。请选回有快照的候选回复，再预览接续。');
-            if(!confirm('启用独立 S8 并切换本卡旧 S8 写入器？建议先下载聊天备份。'))return;
-            report('正在复制并回读存档…');await service.activate(preview.data);preview=null;paused=false;
+            const chatSource=preview.data.source==='chat';
+            const prompt=chatSource?textMetric(preview.data)+'\n确认把聊天级档案作为以上回复的起点，并启用独立 S8？':'启用独立 S8 并切换本卡旧 S8 写入器？建议先下载聊天备份。';
+            if(!confirm(prompt))return;
+            report('正在复制并回读存档…');await service.activate(preview.data,{acceptChatSource:chatSource});preview=null;paused=false;
             report('档案已回读核对。正在启动原生 MVU 设置和面板。');schedulePanels();
         }
         if(which==='native'){
@@ -255,7 +276,8 @@ function refresh(){
         quick.hidden?'':mode==='resume'?'已有聊天进度。启动将检查并开启本卡角色脚本权限。':'首次启用会开启本卡角色脚本权限，并从当前聊天建立起点。';
     hint.hidden=!hint.textContent;
     const cfg=host.config();
-    box.querySelector('[data-op=activate]').hidden=!preview || preview.key!==host.identity() || host.active();
+    box.querySelector('[data-op=activate]').hidden=!preview || preview.key!==host.identity() || !!preview.data.issue || host.active();
+    box.querySelector('[data-op=resave]').hidden=!host.hasUnconfirmedSave();
     for(const op of ['native','pause','restore'])box.querySelector('[data-op='+op+']').hidden=!cfg?.installed;
     box.querySelector('[data-op=rollback]').hidden=!cfg?.installed && mode!=='legacy';
     box.querySelector('[data-op=pause]').textContent=cfg?.installed&&!cfg.enabled?'重新启用 S8':'暂停 S8';
@@ -270,7 +292,7 @@ function mount(){
     if(!target||document.querySelector('#s8-standalone'))return;
     const box=document.createElement('div');box.id='s8-standalone';box.className='inline-drawer';
     box.innerHTML='<div class="inline-drawer-toggle inline-drawer-header"><b>S8 独立 MVU · 接续</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><p class="s8-scope"></p><p class="s8-start-hint"></p><div class="s8-actions"></div><label><input type="checkbox" data-setting="summary"> 发送当前角色状态摘要</label><label class="s8-legacy-choice"><input type="checkbox" data-setting="legacy"> 隐藏本卡已接续的旧 S8 更新块（界面和模型历史）</label><p id="s8-standalone-status" role="status"></p></div>';
-    for(const [key,label] of Object.entries({start:'一键启动 S8',backup:'下载聊天备份',preview:'预览接续',activate:'确认接续',native:'打开 MVU 内设',pause:'暂停 S8',rollback:'导出旧格式副本',restore:'恢复旧卡配置'})){
+    for(const [key,label] of Object.entries({start:'一键启动 S8',backup:'下载聊天备份',preview:'预览接续',activate:'确认接续',native:'打开 MVU 内设',resave:'重试保存当前进度',pause:'暂停 S8',rollback:'导出旧格式副本',restore:'恢复旧卡配置'})){
         const b=document.createElement('button');b.type='button';b.dataset.op=key;b.textContent=label;b.className='menu_button';b.onclick=()=>action(key);box.querySelector('.s8-actions').append(b);
     }
     box.querySelector('[data-setting=summary]').onchange=e=>{const cfg=host.config();if(!cfg){report('请先完成本卡接续。');refresh();return;}cfg.summary=e.target.checked;ctx().saveSettingsDebounced();};

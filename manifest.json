@@ -7,6 +7,6 @@
   "generate_interceptor": "s8IndependentFilterLegacyHistory",
   "css": "style.css",
   "author": "S8",
-  "version": "1.0.0-preview.7",
+  "version": "1.0.0-preview.8",
   "minimum_client_version": "1.13.0"
 }

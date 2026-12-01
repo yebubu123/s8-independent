@@ -5,7 +5,7 @@ const namespace = 'adult_status_v1';
 
 // Include unselected candidates and metadata-only records. An ordinary card MVU
 // with its own schema and variables can still start S8 for the first time.
-function hasLegacyFields(slot) {
+export function hasLegacyFields(slot) {
     if (!slot || typeof slot !== 'object') return false;
     const internal = slot.stat_data?.$internal;
     const book = slot.initialized_lorebooks;
@@ -26,7 +26,7 @@ export const isOldWriter = script => script.id !== RUNNER_ID &&
     script.content?.includes('__MVU_STAGE3_BASELINE_V1__') && script.content.includes('adult_status_v1');
 
 export function sameReply(saved, current) {
-    if(!current || saved.mes!==current.mes || saved.is_user!==current.is_user ||
+    if(!saved || !current || saved.mes!==current.mes || saved.is_user!==current.is_user ||
         (saved.swipe_id??0)!==(current.swipe_id??0))return false;
     // ST may add [mes] in memory to a saved greeting with no swipe fields.
     const a=saved.swipes?.length?saved.swipes:[saved.mes];

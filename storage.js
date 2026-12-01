@@ -164,7 +164,11 @@
             return entry;
         }
         if (mirror && mirror.owner !== i && own(mirror.swipes, mirror.owner) &&
-            mirror.identity && mirror.identity === identity(msg,i)) throw Error('[S8Storage] Swipe was reindexed; original binding required');
+            mirror.identity && mirror.identity === identity(msg,i)) {
+            const error=Error('[S8Storage] Swipe was reindexed; original binding required');
+            error.code='S8_SWIPE_REINDEXED';
+            throw error;
+        }
         if (!box || !own(box.swipes,i)) return null;
         const record = validate(box.swipes[i],i);
         if (box.owner !== i && record.source.identity && identity(msg,i) !== record.source.identity)
@@ -286,6 +290,6 @@
         return persist({...msg,variables:vars},i,recordFor(entry.slot,entry.source,mergedDigest,entry.revision + 1));
     }
     const info = (msg,i) => { const entry=find(msg,i); return entry ? copy({source:entry.source,revision:entry.revision,checksum:entry.checksum}) : null; };
-    return Object.freeze({KEY, NS, BOOK, META, preview, read, readSlot, replaceSlot, initialize, migrate,
+    return Object.freeze({KEY, NS, BOOK, META, preview, projectLegacySlot:slot=>project(slot), mergeOwned, read, readSlot, replaceSlot, initialize, migrate,
         write:replaceSlot, rollback, has, info, digest, ownedDigest});
 });
