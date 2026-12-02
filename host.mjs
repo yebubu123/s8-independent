@@ -17,12 +17,15 @@ export function createHost(context, storage, assets, report = () => {}, onSlotCh
     }
     function config(c = context()) { return settings(c).cards[card(c)]; }
     function bindBranch(c) {
-        const meta=c.chatMetadata?.[KEY];
-        if(!meta?.ready || !meta.sourceChat || meta.sourceChat===c.chatId || !c.chatMetadata.main_chat || !c.chatId || !c.chat?.length)return;
-        const retained=Object.fromEntries(Object.entries(meta.legacySlots||{}).filter(([k])=>Number(k.split('.')[0])<c.chat.length));
-        meta.legacySlots=retained;
-        meta.sourceChat=c.chatId;
-        meta.cutoverFloor=Math.min(meta.cutoverFloor??c.chat.length-1,c.chat.length-1);
+        const prior=c.chatMetadata?.[KEY];
+        if(!prior?.ready || !prior.sourceChat || prior.sourceChat===c.chatId || !c.chatMetadata.main_chat || !c.chatId || !c.chat?.length)return;
+        const retained=Object.fromEntries(Object.entries(prior.legacySlots||{}).filter(([k])=>Number(k.split('.')[0])<c.chat.length));
+        const meta={...prior,sourceChat:c.chatId,legacySlots:retained,
+            cutoverFloor:Math.min(prior.cutoverFloor??c.chat.length-1,c.chat.length-1)};
+        // A new chat starts its own registry. Per-reply snapshots retained by ST already
+        // contain the results the user saw on this branch, up to its actual cut point.
+        delete meta.confirmedFacts;
+        c.chatMetadata[KEY]=meta;
         if(Object.hasOwn(meta,'chatVariables')){
             meta.chatVariables={};
             for(let i=c.chat.length-1;i>=0;i--){
@@ -74,8 +77,120 @@ export function createHost(context, storage, assets, report = () => {}, onSlotCh
         const next=storage.replaceSlot(m, swipe, slot);
         if (next!==m) {
             patchMessage(m,next,i);
-            saves.enqueue([[i,swipe]]);
+            return saves.enqueue([[i,swipe]]);
         }
+    }
+    const editPreviews = new WeakMap();
+    const personasKey = '_adult_status_personas_v1';
+    const map = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const complete = slot => slot.schema !== undefined && map(slot.stat_data?.adult_status_v1?.records);
+    function editTarget(id, swipe, key) {
+        const c = context(), row = c.chat?.[id];
+        if (key !== identity(c) || !active() || c.chatMetadata[KEY].sourceChat && c.chatMetadata[KEY].sourceChat !== c.chatId)
+            throw Error('S8 编辑所属聊天已切换或停用，请重新打开。');
+        if (!Number.isSafeInteger(id) || id < 0 || id !== c.chat.length - 1 || !row || row.is_user || row.is_system ||
+            !Number.isSafeInteger(swipe) || swipe < 0 || swipe !== (row.swipe_id ?? 0))
+            throw Error('仅能编辑当前聊天最后一条 AI 回复的选中候选，请重新打开。');
+        if (c.isGenerating === true || c.isSendPress === true || c.streamingProcessor &&
+            !c.streamingProcessor.isFinished && !c.streamingProcessor.isStopped) throw Error('请等当前回复生成完毕后再编辑。');
+        return c;
+    }
+    function selectedEntry(c, id) {
+        const row = c.chat[id], swipe = row.swipe_id ?? 0, slot = readSlot(id,swipe);
+        return {id, swipe, row, text:row.mes, slot};
+    }
+    function preceding(c, id) {
+        const cutover = c.chatMetadata[KEY].cutoverFloor;
+        for (let i = id - 1; i >= 0; i--) {
+            const entry = selectedEntry(c,i);
+            if (complete(entry.slot)) return entry;
+            // An incomplete migration origin cannot be skipped to revive older progress.
+            if (i === cutover && entry.slot.stat_data?.adult_status_v1) break;
+        }
+    }
+    function personaPlan(c, target, data, previous) {
+        const registry = data[personasKey];
+        if (registry === undefined) return {};
+        const binding = registry?.binding;
+        const error = {personaError:'无法核实此人设登记的来源楼层和选中候选，请到原回复核对。'};
+        if (registry?.version !== 1 || registry.s8UnverifiedSource || !map(registry.profiles) ||
+            Object.values(registry.profiles).some(p => !map(p)) || !binding ||
+            binding.chatId !== c.chatId || binding.avatar !== card(c)) return error;
+        if (binding.messageId === target.id && binding.swipe === target.swipe && data === target.slot) return {};
+        if (!Number.isSafeInteger(binding.messageId) || binding.messageId < 0 || binding.messageId >= target.id ||
+            !Number.isSafeInteger(binding.swipe) || binding.swipe < 0) return error;
+        const original = c.chat[binding.messageId];
+        if (!original || original.is_user || original.is_system || (original.swipe_id ?? 0) !== binding.swipe) return error;
+        try {
+            const source = previous?.id === binding.messageId ? previous : selectedEntry(c,binding.messageId);
+            const latest = previous ?? preceding(c,target.id);
+            // Both the declared origin and the selected predecessor must still carry this registry.
+            if (!latest || !source.slot[personasKey] || !latest.slot[personasKey] ||
+                storage.digest(source.slot[personasKey]) !== storage.digest(registry) ||
+                storage.digest(latest.slot[personasKey]) !== storage.digest(registry)) return error;
+            return {rebind:true, source, previous:latest};
+        } catch { return error; }
+    }
+    function editPlan(id, swipe, key) {
+        const c = editTarget(id,swipe,key), target = selectedEntry(c,id);
+        const status = complete(target.slot) ? 'ready' : Object.keys(target.slot).length ? 'partial' : 'empty';
+        const previous = status === 'empty' ? preceding(c,id) : undefined;
+        const data = previous?.slot ?? target.slot;
+        const persona = status === 'partial' ? {} : personaPlan(c,target,data,previous);
+        return {key,chat:c.chat,target,status,previous:previous ?? persona.previous,source:persona.source,
+            data,rebind:persona.rebind,personaError:persona.personaError};
+    }
+    function sameEntry(a,b) {
+        if (!a || !b) return a === b;
+        return a.row === b.row && a.id === b.id && a.swipe === b.swipe && a.text === b.text &&
+            storage.digest(a.slot) === storage.digest(b.slot);
+    }
+    function inspectCurrentEdit(id, swipe, key = identity()) {
+        const plan = editPlan(id,swipe,key);
+        const view = {status:plan.status, canInherit:plan.status === 'empty' && !!plan.previous};
+        if (view.canInherit) view.sourceMessageId = plan.previous.id;
+        if (plan.status === 'partial') view.reason = '本楼已有部分 S8 资料，已保留本楼快照。';
+        if (plan.status === 'empty' && !plan.previous) view.reason = '缺少当前分支上可继承的前置快照。';
+        if (plan.personaError) view.personaError = plan.personaError;
+        editPreviews.set(view,plan);
+        return view;
+    }
+    async function prepareEditableSnapshot(id, swipe, key = identity(), inspected) {
+        const plan = editPlan(id,swipe,key);
+        if (inspected !== undefined) {
+            const old = editPreviews.get(inspected);
+            if (!old || old.key !== key || old.chat !== plan.chat || old.status !== plan.status ||
+                old.rebind !== plan.rebind || old.personaError !== plan.personaError ||
+                !sameEntry(old.target,plan.target) || !sameEntry(old.previous,plan.previous) || !sameEntry(old.source,plan.source))
+                throw Error('预览后目标回复或前置快照已改变，请重新打开。');
+        }
+        const result = {messageId:id,swipe,status:'already-stored'};
+        if (plan.personaError) result.personaError = plan.personaError;
+        if (plan.status === 'partial') return {...result,status:'partial-snapshot'};
+        if (plan.status === 'empty' && !plan.previous) return {...result,status:'no-baseline'};
+        if (plan.status === 'ready' && !plan.rebind) return result;
+        const data = structuredClone(plan.data);
+        if (plan.rebind) Object.assign(data[personasKey].binding,{messageId:id,swipe});
+        // A preceding registry can wrongly claim a future floor. Copying it there would
+        // accidentally validate that claim. Keep its original contents and record where it came from.
+        else if (plan.status === 'empty' && plan.personaError &&
+            data[personasKey]?.binding?.messageId === id && data[personasKey]?.binding?.swipe === swipe)
+            data[personasKey].s8UnverifiedSource ??= {messageId:plan.previous.id,swipe:plan.previous.swipe};
+        await replaceSlot(id,data,swipe);
+        const c = editTarget(id,swipe,key);
+        if (c.chat !== plan.chat || c.chat[id] !== plan.target.row || c.chat[id].mes !== plan.target.text ||
+            storage.digest(readSlot(id,swipe)) !== storage.digest(data))
+            throw Error('准备快照期间目标回复已改变，请重新打开。');
+        for (const entry of [plan.previous,plan.source]) {
+            if (entry && !sameEntry(entry,selectedEntry(c,entry.id))) throw Error('准备快照期间来源回复已改变，请重新核对。');
+        }
+        return {...result,status:plan.status === 'empty' ? 'inherited' : 'persona-rebound'};
+    }
+    function saveEditedSlot(id,swipe,key,next) {
+        editTarget(id,swipe,key);
+        // Even a deliberately unchanged edit can follow an unconfirmed disk write.
+        // Reuse the current receipt/revision and verify it before reporting success.
+        return replaceSlot(id,next,swipe) ?? saves.enqueue([[id,swipe]]);
     }
     function replaceSlots(id, slots) {
         if (!active() || !Array.isArray(slots)) throw Error('无效的候选回复更新');
@@ -101,14 +216,17 @@ export function createHost(context, storage, assets, report = () => {}, onSlotCh
         if (texts) texts[swipe]=text;
         const candidate={...m,mes:text,...(texts?{swipes:texts}:{})};
         const replacement=storage.replaceSlot(candidate,swipe,slot);
-        const header=Object.hasOwn(update,'chatVariables');
-        const data=header ? structuredClone(update.chatVariables) : undefined;
-        if (header) storage.digest({...c.chatMetadata[KEY],chatVariables:data});
+        const fields={};
+        for (const name of ['chatVariables','confirmedFacts']) {
+            if (Object.hasOwn(update,name)) fields[name]=structuredClone(update[name]);
+        }
+        const header=Object.keys(fields).length>0;
+        if (header) storage.digest({...c.chatMetadata[KEY],...fields});
         m.mes=text;
         if (texts) m.swipes=texts;
         m.extra=replacement.extra;
         if (replacement.swipe_info) m.swipe_info=replacement.swipe_info;
-        if (header) c.chatMetadata[KEY].chatVariables=data;
+        if (header) Object.assign(c.chatMetadata[KEY],fields);
         const saved=saves.enqueue([[messageId,swipe,true]],header);
         try { c.updateMessageBlock?.(messageId,m); }
         catch (e) { report('回复已提交，界面刷新失败：'+e.message); }
@@ -142,7 +260,7 @@ export function createHost(context, storage, assets, report = () => {}, onSlotCh
         if (o.type === 'chat') saves.enqueue([],true); else context().saveSettingsDebounced();
     }
     return {active, identity, assertHere, card, settings, config, select, readSlot, replaceSlot, replaceSlots,
-        commitReply, hasUnconfirmedSave:saves.pending, retrySave:saves.retry,
+        commitReply, inspectCurrentEdit, prepareEditableSnapshot, saveEditedSlot, hasUnconfirmedSave:saves.pending, retrySave:saves.retry,
         getVariables, replaceVariables, getContext: context, getMvuData: getVariables,
         worldEntries() {
             return Object.values(assets.worldbook.entries).map(e => {

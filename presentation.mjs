@@ -76,6 +76,7 @@ function projectDisplay(box,before,after) {
 export function createPresentation({context,host,clean,panelUrl}) {
     const views=new WeakMap(),slots=new Set(),observed=new WeakSet();
     let queued=false,full=false;
+    let requestedEditor=null;
     const pendingIds=new Set();
     const watch=new IntersectionObserver(items=>{
         for(const item of items)if(item.isIntersecting)mountFrame(item.target);
@@ -87,7 +88,7 @@ export function createPresentation({context,host,clean,panelUrl}) {
         const swipe=m.swipe_id??0,bind=host.identity()+'|'+id+'|'+swipe;
         if(slot.firstChild&&slot.dataset.bind===bind)return;
         const frame=document.createElement('iframe');
-        frame.title='S8 生理状态面板';frame.loading='lazy';frame.src=panelUrl;
+        frame.title='S8 生理状态面板';frame.loading=requestedEditor?.bind===bind?'eager':'lazy';frame.src=panelUrl;
         Object.assign(frame.dataset,{s8MessageId:String(id),s8ChatId:String(c.chatId),s8SwipeId:String(swipe),s8Card:host.card()});
         frame.onload=()=>{
             if(!frame.isConnected)return;
@@ -129,6 +130,8 @@ export function createPresentation({context,host,clean,panelUrl}) {
         }
         for(const slot of slots)if(!chatBox.contains(slot))removeSlot(slot);
         const c=context(),enabled=host.active();
+        const lastId=c.chat.length-1,last=c.chat[lastId];
+        if(requestedEditor&&(!enabled||requestedEditor.bind!==host.identity()+'|'+lastId+'|'+(last?.swipe_id??0)))requestedEditor=null;
         const rows=full?chatBox.querySelectorAll('.mes[mesid]'):[...pendingIds].flatMap(id=>[...chatBox.querySelectorAll('.mes[mesid="'+id+'"]')]);
         pendingIds.clear();full=false;
         for(const el of rows){
@@ -156,7 +159,8 @@ export function createPresentation({context,host,clean,panelUrl}) {
             const known=c.chatMetadata?.[storeKey]?.legacySlots;
             const hasData=m.extra?.s8_mvu_v1?.swipes?.[swipe]||m.swipe_info?.[swipe]?.extra?.s8_mvu_v1?.swipes?.[swipe]
                 ||(m.variables?.[swipe]?.stat_data?.adult_status_v1&&(!known||known[id+'.'+swipe]));
-            if(!enabled||!hasData){if(slot)removeSlot(slot);continue;}
+            const manuallyOpened=requestedEditor?.bind===bind && id===c.chat.length-1;
+            if(!enabled||(!hasData&&!manuallyOpened)){if(slot)removeSlot(slot);continue;}
             if(!slot){
                 slot=document.createElement('section');slot.className=slotClass;slots.add(slot);
                 slot.dataset.id=String(id);box.append(slot);watch.observe(slot);
@@ -175,5 +179,55 @@ export function createPresentation({context,host,clean,panelUrl}) {
         else if(id>=0)pendingIds.add(id);
         if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;sync();});}
     }
-    return {schedule};
+    async function openCurrentEditor(){
+        if(!host.active())throw Error('请先在当前聊天启用 S8。');
+        const c=context(),id=c.chat.length-1,m=c.chat[id];
+        if(!m||m.is_user||m.is_system)throw Error('请在最新一条角色回复打开编辑。');
+        const box=document.querySelector('#chat .mes[mesid="'+id+'"] .mes_text');
+        if(!box)throw Error('请滚动到最新回复，等正文显示后再打开编辑。');
+        if(box.querySelector('#curEditTextarea,textarea.edit_textarea'))throw Error('请先结束正文编辑。');
+        const identity=host.identity(),swipe=m.swipe_id??0;
+        const bind=identity+'|'+id+'|'+swipe;
+        const request=requestedEditor?.bind===bind?requestedEditor:{bind};
+        requestedEditor=request;
+        try{
+            pendingIds.add(id);sync();
+            const slot=[...box.children].find(n=>slots.has(n));
+            if(!slot)throw Error('读不到当前楼层的面板容器。');
+            mountFrame(slot);
+            const frame=slot.querySelector('iframe');
+            frame.loading='eager';
+            const ready=()=>typeof frame.contentWindow?.s8OpenCurrentEditor==='function';
+            if(!ready()){
+                await new Promise((resolve,reject)=>{
+                    const stop=()=>{clearTimeout(timeout);frame.removeEventListener('load',loaded);};
+                    const loaded=()=>{stop();if(ready())resolve();else reject(Error('面板尚未加载当前版本的编辑入口，请刷新后重试。'));};
+                    const timeout=setTimeout(()=>{stop();reject(Error('面板加载超时，请重新打开。'));},8000);
+                    frame.addEventListener('load',loaded);
+                    if(ready())loaded();
+                });
+            }
+            const latest=context();
+            if(!host.active()||host.identity()!==identity||latest.chat.length-1!==id||latest.chat[id]!==m||
+                (m.swipe_id??0)!==swipe||!frame.isConnected||frame!==slot.firstChild)
+                throw Error('编辑目标已切换，请重新打开。');
+            frame.scrollIntoView({block:'center',inline:'nearest'});
+            await frame.contentWindow.s8OpenCurrentEditor();
+            if(requestedEditor!==request||request.observer)return;
+            const panel=frame.contentDocument;
+            function afterClose(){
+                if(panel.getElementById('adultEditor'))return;
+                request.observer?.disconnect();
+                if(requestedEditor===request){requestedEditor=null;schedule(id);}
+            }
+            request.observer=new MutationObserver(afterClose);
+            request.observer.observe(panel.body,{childList:true});
+            frame.contentWindow.addEventListener('pagehide',()=>request.observer.disconnect(),{once:true});
+            afterClose();
+        }catch(error){
+            if(requestedEditor===request){requestedEditor=null;schedule(id);}
+            throw error;
+        }
+    }
+    return {schedule,openCurrentEditor};
 }

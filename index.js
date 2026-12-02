@@ -1,5 +1,6 @@
 import './storage.js';
 import {createHost, KEY, RUNNER_ID} from './host.mjs';
+import {installConfirmedFacts} from './confirmed-facts.mjs';
 import {transitionService, exportOldChat, flatten} from './transition.mjs';
 import {readSelected} from './readback.mjs';
 import {characterScriptControl, hasSavedS8, isOldWriter} from './startup.mjs';
@@ -27,6 +28,7 @@ function report(text,saveState){
     }
 }
 const host=createHost(ctx,store,assets,report,schedulePanels,readSaved);
+installConfirmedFacts(host,store);
 const legacy=createLegacyFilter(ctx,store,()=>host.active() && host.config()?.hideLegacyUpdates!==false,()=>{
     const c=ctx(),meta=c.chatMetadata?.[KEY],cfg=host.config();
     return !c.groupId && !!cfg?.installed && meta?.ready && meta.sourceChat===c.chatId;
@@ -214,6 +216,7 @@ async function action(which){
         const c=ctx();if(!c.chatId||!host.card(c)||c.groupId)throw Error('请打开单角色聊天。');
         if(which==='start')await startCard();
         if(which==='resave')await host.retrySave();
+        if(which==='editor')await presentation.openCurrentEditor();
         if(which==='preview'){
             preview={key:host.identity(),data:service.describe()}; report(textMetric(preview.data));}
         if(which==='backup' || which==='rollback'){
@@ -278,6 +281,7 @@ function refresh(){
     const cfg=host.config();
     box.querySelector('[data-op=activate]').hidden=!preview || preview.key!==host.identity() || !!preview.data.issue || host.active();
     box.querySelector('[data-op=resave]').hidden=!host.hasUnconfirmedSave();
+    box.querySelector('[data-op=editor]').hidden=!host.active();
     for(const op of ['native','pause','restore'])box.querySelector('[data-op='+op+']').hidden=!cfg?.installed;
     box.querySelector('[data-op=rollback]').hidden=!cfg?.installed && mode!=='legacy';
     box.querySelector('[data-op=pause]').textContent=cfg?.installed&&!cfg.enabled?'重新启用 S8':'暂停 S8';
@@ -292,7 +296,7 @@ function mount(){
     if(!target||document.querySelector('#s8-standalone'))return;
     const box=document.createElement('div');box.id='s8-standalone';box.className='inline-drawer';
     box.innerHTML='<div class="inline-drawer-toggle inline-drawer-header"><b>S8 独立 MVU · 接续</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><p class="s8-scope"></p><p class="s8-start-hint"></p><div class="s8-actions"></div><label><input type="checkbox" data-setting="summary"> 发送当前角色状态摘要</label><label class="s8-legacy-choice"><input type="checkbox" data-setting="legacy"> 隐藏本卡已接续的旧 S8 更新块（界面和模型历史）</label><p id="s8-standalone-status" role="status"></p></div>';
-    for(const [key,label] of Object.entries({start:'一键启动 S8',backup:'下载聊天备份',preview:'预览接续',activate:'确认接续',native:'打开 MVU 内设',resave:'重试保存当前进度',pause:'暂停 S8',rollback:'导出旧格式副本',restore:'恢复旧卡配置'})){
+    for(const [key,label] of Object.entries({start:'一键启动 S8',backup:'下载聊天备份',preview:'预览接续',activate:'确认接续',native:'打开 MVU 内设',editor:'编辑当前回复',resave:'重试保存当前进度',pause:'暂停 S8',rollback:'导出旧格式副本',restore:'恢复旧卡配置'})){
         const b=document.createElement('button');b.type='button';b.dataset.op=key;b.textContent=label;b.className='menu_button';b.onclick=()=>action(key);box.querySelector('.s8-actions').append(b);
     }
     box.querySelector('[data-setting=summary]').onchange=e=>{const cfg=host.config();if(!cfg){report('请先完成本卡接续。');refresh();return;}cfg.summary=e.target.checked;ctx().saveSettingsDebounced();};

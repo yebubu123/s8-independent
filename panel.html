@@ -423,6 +423,10 @@ function showPanelDialog(dialog) {
   const frame = window.frameElement;
   if (!frame) { dialog.showModal(); return; }
   const parentWindow = frame.ownerDocument.defaultView;
+  const fitGroup=frame.s8EditorFit||(frame.s8EditorFit={minHeight:frame.style.minHeight,dialogs:new Set()});
+  fitGroup.dialogs.add(dialog);
+  const editHeight=Math.min(560,Math.floor(parentWindow.innerHeight*0.75));
+  if(frame.getBoundingClientRect().height<editHeight)frame.style.minHeight=editHeight+'px';
   function fit() {
     const rect = frame.getBoundingClientRect();
     const scale = frame.offsetHeight ? rect.height / frame.offsetHeight : 1;
@@ -449,6 +453,8 @@ function showPanelDialog(dialog) {
   parentWindow.addEventListener('scroll', fit, true);
   parentWindow.addEventListener('resize', fit);
   function cleanup() {
+    fitGroup.dialogs.delete(dialog);
+    if(frame.s8EditorFit===fitGroup&&!fitGroup.dialogs.size){frame.style.minHeight=fitGroup.minHeight;delete frame.s8EditorFit;}
     parentWindow.removeEventListener('scroll', fit, true);
     parentWindow.removeEventListener('resize', fit);
     window.removeEventListener('pagehide', cleanup);
@@ -622,7 +628,61 @@ function showPanelDialog(dialog) {
   }
 
   // Unified header entry. No direct MVU writes from the panel.
+function currentEditorScope() {
+    assertFrameBinding();
+    const frame = window.frameElement, c = window.parent.SillyTavern.getContext();
+    const messageId = getCurrentMessageId(), row = c.chat[messageId], swipe = row?.swipe_id ?? 0;
+    if (viewFloor !== null || messageId !== c.chat.length - 1 || !row || row.is_user || row.is_system)
+        throw Error('历史楼层仅供查看。请回到最新角色回复编辑资料。');
+    const identity = JSON.stringify([frame?.dataset.s8Card ?? window.parent.S8Independent.card(c), frame?.dataset.s8ChatId ?? c.chatId]);
+    return {messageId, swipe, identity};
+}
+function showConfirmedStart({session, record, field, node, content, status, selectPage, submit, setDirty, lock, isOpen}) {
+    content.replaceChildren();
+    node('h4','确认接续起点 · '+record.name,content);
+    node('p','首个已确认事件：'+record.firstEventAt,content);
+    node('p','填写你能确认累计为 0 的剧情时刻。核算会纳入从起点到当前回复的已确认事件。',content).className='se-muted';
+    const at=field('起点的剧情日期与时间');at.type='datetime-local';at.step='1';
+    const zone=field('剧情时区');zone.value=record.firstEventAt.match(/(Z|[+-]\d\d:\d\d)$/)?.[1]||'';
+    const ack=field('我确认起点累计为 0，此前无须承接的风险、用药或开放窗口，事件资料已覆盖至本回复。');
+    ack.type='checkbox';ack.style.width='auto';
+    const actions=node('div',null,content);actions.className='se-actions';
+    const preview=node('button','预览核算',actions),back=node('button','返回修改资料',actions);
+    const output=node('p','',content);output.setAttribute('role','status');
+    const save=node('button','确认保存',content);save.className='se-primary';save.hidden=true;
+    let previewId=null;
+    function invalidate(){previewId=null;save.hidden=true;output.textContent='';setDirty(true);}
+    [at,zone,ack].forEach(el=>{el.oninput=invalidate;el.onchange=invalidate;});
+    back.onclick=()=>selectPage('edit');
+    preview.onclick=async()=>{
+        invalidate();
+        if(!at.value||!/^(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(zone.value.trim())||!ack.checked){
+            status.textContent='请填写起点、剧情时区，并确认上面的历史范围。';return;
+        }
+        const iso=(at.value.length===16?at.value+':00':at.value)+zone.value.trim();
+        lock(true);status.textContent='正在预览…';
+        try{
+            const result=await adultEditRpc({action:'previewRecovery',token:session.token,recordId:record.id,
+                request:{mode:'confirmed_start',at:iso,noPriorRiskConfirmed:true,evidence:'用户确认从所填剧情时刻以零起算，此前无须承接风险、用药或开放窗口，事件资料覆盖至当前回复。'}});
+            if(!isOpen())return;
+            const s=result.summary;
+            output.textContent='起点 '+iso+' · 累计 '+(s.riskBefore==null?'未知':s.riskBefore+'%')+' → '+(s.riskAfter==null?'未知':s.riskAfter+'%')+'。'+(s.reason||'');
+            status.textContent='请核对预览。';previewId=result.previewId;save.hidden=false;
+        }catch(e){status.textContent=e.message;}
+        finally{lock(false);}
+    };
+    save.onclick=()=>{if(previewId)submit({action:'applyRecovery',previewId},'edit');};
+}
+  window.s8OpenCurrentEditor = function(){
+    currentEditorScope();
+    return openAdultEditor();
+  };
   function adultEditRpc(payload) {
+    if(payload.action==='open'){
+      const target=currentEditorScope();
+      if(payload.messageId!==target.messageId)throw Error('编辑目标楼层已变化，请重新打开。');
+      payload=Object.assign({},payload,target);
+    } else if(payload.action!=='cancel')currentEditorScope();
     return new Promise(function(resolve,reject) {
       if(typeof eventOn !== 'function' || typeof eventEmit !== 'function') { reject(new Error('编辑桥接接口不可用')); return; }
       var id = crypto.randomUUID(), handle, timer;
@@ -668,6 +728,10 @@ function showPanelDialog(dialog) {
         try{var reply=await adultEditRpc(Object.assign({token:session.token},payload));status.textContent=reply.reason;session=null;lastSig=null;render();}
         catch(e){status.textContent=e.message;}
         finally{submitting=false;usable=false;close.disabled=false;dialog.querySelectorAll('input,select,textarea,button').forEach(function(x){if(x!==close)x.disabled=true;});status.textContent+=' 请关闭后重新打开。';}
+      }
+      if(session.personaError){
+        identityTitle.textContent='人设管理暂不可用：'+session.personaError;
+        [personaSelect,personaName,personaAge,personaUse,personaNew,personaRename].forEach(x=>{x.disabled=true;});
       }
       personaUse.onclick=function(){editorAction({action:'persona',mode:'select',profile:{id:personaSelect.value||null}});};
       personaNew.onclick=function(){if(!window.confirm('确认这是新的人设身份，而不是改昵称？新身份不会继承旧人设档案。'))return;editorAction({action:'persona',mode:'create',profile:{name:personaName.value,age:Number(personaAge.value),gender:'female'}});};
@@ -861,19 +925,50 @@ function showPanelDialog(dialog) {
     const reload=node('button','重新读取当前资料',footer);
     let session=null,busy=false,dead=false,dirty=false,page='edit',selected=typeof activeProfile==='string'?activeProfile:'',operation='body',uncertain=false;
     const cancelSession=()=>{if(session)adultEditRpc({action:'cancel',token:session.token}).catch(()=>{});session=null;};
-    const lock=state=>{busy=state;dialog.querySelectorAll('button,input,textarea,select').forEach(e=>{e.disabled=state;});};
+    const disabledBeforeLock=new WeakMap();
+    const lock=state=>{busy=state;dialog.querySelectorAll('button,input,textarea,select').forEach(e=>{
+      if(state){if(!disabledBeforeLock.has(e))disabledBeforeLock.set(e,e.disabled);e.disabled=true;}
+      else if(disabledBeforeLock.has(e)){e.disabled=disabledBeforeLock.get(e);disabledBeforeLock.delete(e);}
+    });};
     function leave(){if(busy)return;if(dirty&&!window.confirm('有尚未保存的输入，确定放弃吗？'))return;dialog.close();}
     close.onclick=leave;
     dialog.addEventListener('cancel',e=>{e.preventDefault();leave();});
     dialog.addEventListener('close',()=>{dead=true;cancelSession();dialog.remove();});
     document.body.appendChild(dialog);showPanelDialog(dialog);
     async function load(message){
-      cancelSession();lock(true);
+      cancelSession();tabs.hidden=true;content.replaceChildren();lock(true);
       try{
-        const opened=await adultEditRpc({action:'open',messageId:getMsgId()});
+        const target=currentEditorScope(),host=window.parent.S8Independent;
+        const state=host.inspectCurrentEdit?.(target.messageId,target.swipe,target.identity);
+        if(state?.status==='empty'){
+          scope.textContent='第 '+target.messageId+' 层 · 回复版本 '+(target.swipe+1);
+          status.textContent=state.reason||'本回复尚未生成 S8 快照。';
+          if(state.canInherit){
+            node('p','本楼剧情尚未解析。可沿用第 '+state.sourceMessageId+' 楼所选回复的资料，在此基础上修改。',content);
+            const inherit=node('button','沿用上一楼资料并编辑',content);inherit.className='se-primary';
+            inherit.onclick=async()=>{
+              if(busy||dead)return;
+              lock(true);status.textContent='正在保存到本回复并核对快照…';
+              try{
+                currentEditorScope();
+                const result=await host.prepareEditableSnapshot(target.messageId,target.swipe,target.identity,state);
+                if(dead)return;
+                if(!['inherited','already-stored','persona-rebound'].includes(result.status))throw Error(result.reason||'未沿用前置资料。');
+                lastSig=null;render();
+                await load('已保存并读回沿用自第 '+state.sourceMessageId+' 楼的资料。本楼剧情尚未解析，可以在此基础上修改。');
+              }catch(err){
+                status.textContent=err.message+' 请重新读取当前资料。';
+                inherit.hidden=true;
+              }finally{lock(false);}
+            };
+          }
+          return;
+        }
+        if(state?.status==='partial')scope.textContent=state.reason||'本回复仅有部分资料，保留已有内容。';
+        const opened=await adultEditRpc({action:'open',messageId:target.messageId});
         if(dead){adultEditRpc({action:'cancel',token:opened.token}).catch(()=>{});return;}
-        session=opened;dirty=false;uncertain=false;scope.textContent='仅修改当前回复 · 第 '+session.messageId+' 层 · 回复版本 '+(session.swipe+1)+'。不改正文或旧楼层。';
-        status.textContent=message||'直接改当前资料不需要核对旧来源。';draw();
+        session=opened;tabs.hidden=false;dirty=false;uncertain=false;scope.textContent='仅修改当前回复 · 第 '+session.messageId+' 层 · 回复版本 '+(session.swipe+1)+'。不改正文或旧楼层。';
+        status.textContent=message||(state?.status==='partial'?(state.reason||'本楼仅有部分资料，已保留当前值。'):'直接改当前资料不需要核对旧来源。');draw();
       }catch(e){status.textContent=e.message;}
       finally{lock(false);}
     }
@@ -895,11 +990,11 @@ function showPanelDialog(dialog) {
     editTab.onclick=()=>selectPage('edit');pendingTab.onclick=()=>selectPage('pending');
     resume.onclick=()=>{
       if(busy||dirty&&!window.confirm('进入修复会放弃未保存输入，继续吗？'))return;
-      cancelSession();dead=true;dialog.remove();openAdultResumeEditor();
+      cancelSession();dead=true;dialog.close();dialog.remove();openAdultResumeEditor();
     };
     advanced.onclick=()=>{
       if(busy||dirty&&!window.confirm('进入高级修复会放弃未保存输入，继续吗？'))return;
-      cancelSession();dead=true;dialog.remove();openAdultEditorAdvanced();
+      cancelSession();dead=true;dialog.close();dialog.remove();openAdultEditorAdvanced();
     };
     const field=(label,tag='input',parent=content)=>{const wrap=node('label',null,parent);wrap.className='se-field';node('span',label,wrap);return node(tag,null,wrap);};
     function draw(){
@@ -939,6 +1034,21 @@ function showPanelDialog(dialog) {
       chooser.onchange=()=>{if(dirty&&!window.confirm('切换角色会放弃未保存输入，继续吗？')){chooser.value=selected;return;}selected=chooser.value;dirty=false;operation='body';draw();};
       const r=records.find(x=>x.id===selected);
       node('p','剧情时间：'+(r.narrativeDatetime||'未记录')+' · 周期日：'+(r.cycleDay??'未知')+' · 累计：'+(r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%'),content).className='se-muted';
+      const check=(session.recoveryRecords||[]).find(x=>x.id===selected);
+      if(check && (check.riskLedgerStatus==='pending'||['pending','partial'].includes(check.calculationStatus))){
+        const info=node('section',null,content);info.className='se-review';
+        node('h4',check.calculationStatus==='partial'?'部分资料已核算':'风险待核查',info);
+        if(check.reason)node('p',check.reason,info);
+        for(const missing of (check.missing||[]))node('p',missing,info);
+        if(check.firstEventAt&&!check.confirmedStartIssue){
+          const button=node('button','确认起点并重算',info);
+          button.onclick=()=>{
+            if(dirty&&!confirm('放弃尚未保存的修改，进入起点核对？'))return;
+            dirty=false;showConfirmedStart({session,record:check,field,node,content,status,selectPage,submit,
+                setDirty:x=>{dirty=x;},lock,isOpen:()=>!dead});
+          };
+        }else node('p',(check.confirmedStartIssue||'缺少已确认首事件的剧情时刻。')+' 可在「其他工具」查看并补充已有依据的资料。',info);
+      }
       const type=field('要修改的内容','select');
       const opts=[['body','身体状况描述'],...r.doses.map(d=>['dose:'+d.id,'服药：'+d.name]),['dose_new','补记一条服药']];
       for(const [v,label]of opts){const o=node('option',label,type);o.value=v;}if(!opts.some(x=>x[0]===operation))operation='body';type.value=operation;
@@ -1108,6 +1218,10 @@ async function openAdultResumeEditor() {
   function bindShell() {
     bindViewControls();
     var editButton=document.getElementById('mvuAdultEdit');
+    if(editButton){
+      try{currentEditorScope();}
+      catch(e){editButton.disabled=true;editButton.title=e.message;}
+    }
     if(editButton)editButton.addEventListener('click',function(e){e.stopPropagation();openAdultEditor();});
     var historyButton = document.getElementById('mvuAdultMore');
     if (historyButton) historyButton.addEventListener('click', function () { historyOpen = !historyOpen; var area = document.getElementById('mvuHistoryArea'); if (area) area.hidden = !historyOpen; });
