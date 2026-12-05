@@ -1,4 +1,6 @@
 import './storage.js';
+import {createCompletionWatch} from './completion-watch.mjs';
+import * as replyIntegrity from './reply-integrity.mjs';
 import {createHost, KEY, RUNNER_ID} from './host.mjs';
 import {installConfirmedFacts} from './confirmed-facts.mjs';
 import {transitionService, exportOldChat, flatten} from './transition.mjs';
@@ -28,6 +30,8 @@ function report(text,saveState){
     }
 }
 const host=createHost(ctx,store,assets,report,schedulePanels,readSaved);
+host.completionWatch=createCompletionWatch(window);
+host.replyIntegrity=replyIntegrity;
 installConfirmedFacts(host,store);
 const legacy=createLegacyFilter(ctx,store,()=>host.active() && host.config()?.hideLegacyUpdates!==false,()=>{
     const c=ctx(),meta=c.chatMetadata?.[KEY],cfg=host.config();
@@ -69,7 +73,7 @@ await import(bridge.runtimeUrl);`,
 };
 const service=transitionService({host,store,assets,helper,common,access,readSaved,
     refreshBooks:async()=>{const wi=await import('/scripts/world-info.js');await wi.updateWorldInfoList();}});
-host.runtimeUrl=new URL('runtime.js',base).href;
+host.runtimeUrl=new URL('runtime.js?v=preview.10',base).href;
 const frames=new Map();
 host.waitForActivation=async win=>{
     while(!host.active()){
