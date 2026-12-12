@@ -2,13 +2,14 @@ import './storage.js';
 import {createCompletionWatch} from './completion-watch.mjs';
 import * as replyIntegrity from './reply-integrity.mjs';
 import {createHost, KEY, RUNNER_ID} from './host.mjs';
-import {installConfirmedFacts} from './confirmed-facts.mjs';
+import {installConfirmedFacts} from './confirmed-facts.mjs?v=restart16';
 import {transitionService, exportOldChat, flatten} from './transition.mjs';
 import {readSelected} from './readback.mjs';
 import {characterScriptControl, hasSavedS8, isOldWriter} from './startup.mjs';
 import {createLegacyFilter,sameHostNarrative} from './legacy-content.mjs';
 import {createPresentation} from './presentation.mjs';
 import {createExtraHistory} from './extra-history.mjs';
+import {createExtraIdentity} from './identity-facts.mjs?v=identity16';
 
 const base=new URL('.',import.meta.url), store=globalThis.S8Storage;
 const ctx=()=>SillyTavern.getContext();
@@ -17,7 +18,7 @@ const resource=async name=>{
     if(!response.ok)throw Error('缺少安装文件 '+name);
     return response.json();
 };
-const [assets, buttons]=await Promise.all([resource('assets.json'),resource('buttons.json')]);
+const [assets, buttons]=await Promise.all([resource('assets.json?v=restart16'),resource('buttons.json')]);
 let status='',preview=null,busy=false,paused=false;
 let legacyBookChat=null;
 function report(text,saveState){
@@ -42,6 +43,7 @@ host.replayLegacy=legacy.replay;
 host.privateUpdateRanges=legacy.privateUpdateRanges;
 host.sameHostNarrative=sameHostNarrative;
 host.extraHistory=createExtraHistory(ctx,host.cleanLegacy,()=>Promise.all([import('/scripts/extensions/regex/engine.js'),import('/scripts/openai.js')]));
+host.extraIdentity=createExtraIdentity(ctx,host.cleanLegacy);
 globalThis.s8IndependentFilterLegacyHistory=rows=>{legacy.forGeneration(rows);};
 const helper=()=>{
     const api=globalThis.TavernHelper;
@@ -73,7 +75,7 @@ await import(bridge.runtimeUrl);`,
 };
 const service=transitionService({host,store,assets,helper,common,access,readSaved,
     refreshBooks:async()=>{const wi=await import('/scripts/world-info.js');await wi.updateWorldInfoList();}});
-host.runtimeUrl=new URL('runtime.js?v=preview.10',base).href;
+host.runtimeUrl=new URL('runtime.js?v=restart16',base).href;
 const frames=new Map();
 host.waitForActivation=async win=>{
     while(!host.active()){
@@ -307,7 +309,7 @@ function mount(){
     box.querySelector('[data-setting=legacy]').onchange=e=>{const cfg=host.config();if(!cfg||!host.active())return;cfg.hideLegacyUpdates=e.target.checked;ctx().saveSettingsDebounced();schedulePanels();};
     target.append(box);report(status);refresh();
 }
-const presentation=createPresentation({context:ctx,host,clean:legacy.clean,panelUrl:new URL('panel.html',base).href});
+const presentation=createPresentation({context:ctx,host,clean:legacy.clean,panelUrl:new URL('panel.html?v=restart16',base).href});
 function schedulePanels(id){mount();presentation.schedule(Number.isSafeInteger(id)&&id>=0?id:undefined);}
 mount();
 const c=ctx();

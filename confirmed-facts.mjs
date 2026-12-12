@@ -85,6 +85,11 @@ function timelineWithin(known, current, through) {
 
 export function makeStart(record, at, noPriorRiskConfirmed, checkpointId) {
     if (noPriorRiskConfirmed!==true) deny('请明确确认起点累计为零、没有需要承接的历史资料，且本回复的事件与用药齐全。');
+    return startCandidate(record, at, checkpointId);
+}
+
+// A candidate validates times and evidence only. It does not register consent.
+function startCandidate(record, at, checkpointId) {
     const first = firstEvidence(record), start = time(at), event = time(first.at);
     if (start.zone!==event.zone || start.t >= event.t) deny('起点必须在首个事件前，且与事件使用相同时区。');
     const cycleDay = ((first.day - 1 - (event.day-start.day)) % 28 + 28) % 28 + 1;
@@ -129,6 +134,10 @@ export function installConfirmedFacts(host, storage) {
         }
         return storage.digest(parts);
     }
+    host.restartScopeKey=(id,sw)=>{
+        const {c,chat}=scope(id,sw);
+        return storage.digest([chat,id,sw,ancestry(c,id)]);
+    };
     function registry(c) {
         const current = c.chatMetadata?.[KEY]?.confirmedFacts;
         if (current===undefined) return {version:1,entries:[]};
@@ -161,12 +170,56 @@ export function installConfirmedFacts(host, storage) {
         const ancestryAt=new Map();
         return known.entries.filter(f=>{
             if(!f || !validId(f.recordId) || f.chat!==s.chat || !Number.isSafeInteger(f.messageId) || f.messageId<0 || f.messageId>id ||
-                (f.messageId<id && f.swipe!==(s.c.chat[f.messageId]?.swipe_id??0)))return false;
+                f.swipe!==(s.c.chat[f.messageId]?.swipe_id??0))return false;
             if(!ancestryAt.has(f.messageId))ancestryAt.set(f.messageId,ancestry(s.c,f.messageId));
             return f.ancestry===ancestryAt.get(f.messageId);
         });
     };
     host.confirmedStartLedger=ledgerFor;
+    // Only the closest previous narrative reply on the current branch. Never
+    // search other swipes or jump over a missing or contradictory AI snapshot.
+    host.previousRepairSlot=(id,sw)=>{
+        try {
+            const {c}=scope(id,sw);
+            for(let i=id-1;i>=0 && i>=id-8;i--){
+                const row=c.chat[i];
+                if(!row||row.is_user||row.is_system)continue;
+                const swipe=row.swipe_id??0, slot=host.readSlot(i,swipe);
+                const records=slot?.stat_data?.adult_status_v1?.records;
+                if(!records || Array.isArray(records) || typeof records!=='object')return null;
+                const key=storage.digest([host.identity(c),i,swipe,String(row.mes??''),String(row.send_date??''),slot]);
+                return {id:i,swipe,key,records,archived:slot._adult_status_archive_v1!=null};
+            }
+        } catch { /* Unavailable history must never disable manual editing. */ }
+        return null;
+    };
+    host.priorClockFor=(id,sw,recordId,prior=host.previousRepairSlot(id,sw))=>{
+        try {
+            if(!prior)return null;
+            const records=prior.records, own=Object.hasOwn(records,recordId);
+            const r=own?records[recordId]:null;
+            if(own && (!r || r.pregnancyRisk>0 || r.riskAudit?.trustedRisk>0 || r.carriedRisk>0 || r.lastHighRiskDate ||
+                r.firstEvent?.confirmed || r.medicationDoses?.length || r.recentSexActs?.length ||
+                r.medicationLedger?.events?.length || r.medicationLedger?.checkpoint?.risk>0 ||
+                r.medicationLedger?.checkpoint?.lastHighRiskAt || r.medicationLedger?.checkpoint?.openWindow ||
+                r.cycleSettlement?.state==='pending' || r.manualRiskBaseline))return null;
+            const clocks=(own?[r]:Object.values(records))
+                .filter(v=>Number.isInteger(v?.age)&&v.age>=18).map(v=>v.narrativeDatetime);
+            if(!clocks.length || !clocks[0] || new Set(clocks).size!==1)return null;
+            time(clocks[0]);
+            return {at:clocks[0],source:'第 '+prior.id+' 楼'+(own?'该角色的剧情时间':'档案中一致的剧情时间'),key:prior.key};
+        } catch {return null;}
+    };
+    host.startClockUsable=(record,at)=>{
+        try {
+            if(record.riskAudit?.trustedRisk>0 || record.pregnancyRisk>0 || record.carriedRisk>0)return false;
+            const c=startCandidate(record,at,'clock-check');
+            const event=time(c.first.at),end=time(c.through);
+            if(record.cycleDay!=null && (c.first.day-1+end.day-event.day)%28+1!==record.cycleDay)return false;
+            return c.timeline.events[0]?.at===c.first.at &&
+                !c.timeline.doses.some(d=>time(d.at).t<event.t);
+        } catch {return false;}
+    };
     host.confirmedStartIssue = r => {
         try {
             const f=firstEvidence(r);

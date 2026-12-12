@@ -189,6 +189,7 @@ dialog#adultEditor.simple-editor::backdrop{background:#172b4566;backdrop-filter:
 #adultEditor.simple-editor button{border:1px solid #c4d2de;background:white;color:#28475e;border-radius:9px;padding:9px 13px;cursor:pointer;font:inherit}
 #adultEditor.simple-editor button:disabled{opacity:.5;cursor:default}#adultEditor.simple-editor button[aria-pressed=true],#adultEditor.simple-editor .se-primary{background:#216c78;color:white;border-color:#216c78}
 #adultEditor.simple-editor .se-muted,#adultEditor.simple-editor small{color:#617586;font-size:12px}#adultEditor.simple-editor .se-status{background:#edf3f7;border-radius:9px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+#adultEditor.simple-editor [hidden]{display:none!important}
 #adultEditor.simple-editor .se-field{display:block;margin:14px 0}#adultEditor.simple-editor .se-field>span{display:block;margin-bottom:6px;font-weight:600}
 #adultEditor.simple-editor input,#adultEditor.simple-editor select,#adultEditor.simple-editor textarea{width:100%;padding:10px;border:1px solid #bbccda;border-radius:9px;background:white;color:#243544;font:inherit}
 #adultEditor.simple-editor textarea{resize:vertical}#adultEditor.simple-editor .se-review{padding:15px;margin:14px 0;background:white;border:1px solid #d7e0e7;border-radius:12px}
@@ -196,6 +197,83 @@ dialog#adultEditor.simple-editor::backdrop{background:#172b4566;backdrop-filter:
 #adultEditor.simple-editor .se-pair p{white-space:pre-wrap;margin:7px 0}#adultEditor.simple-editor .se-footer{margin-top:18px;padding-top:12px;border-top:1px solid #d7e0e7}
 @media(max-width:480px){dialog#adultEditor.simple-editor{padding:15px}#adultEditor.simple-editor .se-pair{grid-template-columns:1fr}#adultEditor.simple-editor .se-tabs{gap:5px}#adultEditor.simple-editor button{padding:8px 10px}}
 
+/* Match the selected panel theme without recolouring the read-only character card. */
+dialog#adultEditor.simple-editor{
+  --ink:var(--text-m);--soft:color-mix(in srgb,var(--ink) 68%,var(--bg-elev));
+  --brand:color-mix(in srgb,var(--accent) 82%,var(--ink));--quiet:color-mix(in srgb,var(--accent) 8%,var(--bg-elev));
+  width:min(574px,94vw);max-height:90dvh;padding:22px 24px 16px;background:var(--bg-elev);
+  color:var(--ink);border:1px solid var(--border);border-radius:21px;
+  font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 26px 86px #211a4633;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;overscroll-behavior:contain;overflow-wrap:anywhere
+}
+dialog#adultEditor.simple-editor::backdrop{background:#16162e42;backdrop-filter:blur(4px)}
+#adultEditor.simple-editor .se-head{gap:8px;align-items:center}
+#adultEditor.simple-editor .se-head h3{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:.02em}
+#adultEditor.simple-editor .se-head h3:before{content:"S8";background:var(--quiet);color:var(--brand);border-radius:10px;padding:6px 8px;font:bold 15px/1.4 system-ui}
+#adultEditor.simple-editor :is(p,small,.se-muted){color:var(--soft)}
+#adultEditor.simple-editor .se-muted{margin:6px 0 14px;line-height:1.65}
+#adultEditor.simple-editor .se-status{background:var(--quiet);color:var(--ink);padding:10px 13px;border-radius:10px;margin:12px 0}
+#adultEditor.simple-editor .se-status:empty{display:none}
+#adultEditor.simple-editor button{margin:0;line-height:1.5;min-height:36px;padding:8px 13px;font-size:13px;font-weight:550;background:var(--bg-elev);border-color:var(--border);color:var(--ink);transition:background .16s,border-color .16s}
+#adultEditor.simple-editor button:hover:not(:disabled){background:var(--quiet);border-color:var(--brand)}
+#adultEditor.simple-editor button.se-primary{color:var(--button-ink);background:var(--brand);border-color:var(--brand)}
+#adultEditor.simple-editor button.se-primary:hover{background:var(--brand);filter:brightness(.94)}
+#adultEditor.simple-editor .se-head button{min-height:32px;padding:5px 11px;border:0;color:var(--soft);background:var(--bg-card)}
+#adultEditor.simple-editor .se-tabs{display:flex;flex-wrap:nowrap;gap:4px;padding:4px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px}
+#adultEditor.simple-editor .se-tabs button{flex:1 1 auto;white-space:nowrap;min-width:0;border:0;color:var(--soft);background:transparent;padding:6px 5px}
+#adultEditor.simple-editor .se-tabs button[aria-pressed=true]{background:var(--bg-elev);color:var(--brand);box-shadow:0 1px 5px #14064614;font-weight:700}
+#adultEditor.simple-editor .se-count{display:inline-block;font:650 11px/18px system-ui;min-width:18px;padding:0 4px;margin-left:5px;border-radius:9px;color:var(--button-ink);background:var(--brand)}
+#adultEditor.simple-editor .se-block-title{margin:18px 0 9px;font-size:12px;font-weight:600;color:var(--soft);letter-spacing:.04em}
+#adultEditor.simple-editor .se-task{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:13px;width:100%;margin:9px 0;padding:15px 14px;border-radius:14px;text-align:left}
+#adultEditor.simple-editor .se-task-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--quiet);color:var(--brand)}
+#adultEditor.simple-editor .se-task[data-kind=resume] .se-task-icon{background:#159d8918;color:var(--teal)}
+#adultEditor.simple-editor .se-task[data-kind=facts] .se-task-icon{background:#ce7e1519;color:var(--amber)}
+#adultEditor.simple-editor .se-task-text{display:grid;gap:4px;line-height:1.45}
+#adultEditor.simple-editor .se-task-text strong{font-size:15px;color:var(--ink)}
+#adultEditor.simple-editor .se-task-text small{font-weight:400;font-size:13px}
+#adultEditor.simple-editor .se-task-action{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--brand);font-size:13px}
+#adultEditor.simple-editor .se-task-action:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(45deg)}
+#adultEditor.simple-editor .se-review{background:var(--bg-elev);border-color:var(--border)}
+#adultEditor.simple-editor .se-pair>div{background:var(--bg-card)}
+#adultEditor.simple-editor .se-footer{border-color:var(--border);display:flex;align-items:center;gap:8px;justify-content:space-between}
+#adultEditor.simple-editor .se-footer small{margin:0}
+#adultEditor.simple-editor :is(input,select,textarea){border-color:var(--border);color:var(--ink);background:var(--bg-elev);min-width:0;accent-color:var(--brand)}
+#adultEditor.simple-editor :is(input,select,textarea,button):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#adultEditor.simple-editor .se-field:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:10px;background:var(--quiet);border-radius:12px;padding:12px 14px}
+#adultEditor.simple-editor .se-field:has(input[type=checkbox]) span{margin:0;font-size:13px;font-weight:450}
+#adultEditor.simple-editor input[type=checkbox]{order:-1;flex:none;width:17px!important;height:17px;margin:2px 0 0}
+#adultEditor.simple-editor .se-body>h4:first-child{margin:17px 0 8px;font-size:16px}
+#adultEditor.simple-editor .se-twin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#adultEditor.simple-editor .se-twin .se-field{margin:0}
+#adultEditor.simple-editor .se-times{margin:16px 0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--bg-card)}
+#adultEditor.simple-editor .se-times-head,#adultEditor.simple-editor .se-clock-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+#adultEditor.simple-editor .se-times-head strong{font-size:14px;color:var(--brand)}
+#adultEditor.simple-editor .se-times-head button{font-size:12px;min-height:30px;padding:4px 9px}
+#adultEditor.simple-editor .se-clock-row{margin-top:10px;font-size:13px;color:var(--soft)}
+#adultEditor.simple-editor .se-clock-row b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+#adultEditor.simple-editor .se-times small{display:block;margin-top:10px;line-height:1.55}
+#adultEditor.simple-editor .se-restart{width:100%;margin:6px 0;padding:10px 14px;background:var(--quiet);color:var(--brand);font-weight:650;border:1px solid var(--border);border-radius:12px}
+#adultEditor.simple-editor .se-restart-info{background:var(--quiet);border-radius:12px;padding:12px 14px;margin:8px 0 12px}
+#adultEditor.simple-editor .se-restart-info strong{display:block;color:var(--brand);margin-bottom:5px}
+#adultEditor.simple-editor .se-restart-info small{display:block;line-height:1.6}
+#adultEditor.simple-editor:has(.se-times) .se-field{margin:10px 0}
+#adultEditor.simple-editor:has(.se-times) .se-muted{margin:4px 0 10px}
+#adultEditor.simple-editor:has(.se-times) .se-footer{position:sticky;bottom:-16px;margin-top:8px;background:var(--bg-elev);padding:10px 0 14px}
+#adultEditor.simple-editor .se-empty{text-align:center;padding:28px 0}
+#adultEditor.simple-editor .se-empty h4{font-size:16px}
+@media(max-width:510px){
+ dialog#adultEditor.simple-editor{width:96vw;padding:15px 12px 12px;border-radius:16px}
+ #adultEditor.simple-editor .se-tabs{gap:1px;padding:3px}
+ #adultEditor.simple-editor .se-tabs button{font-size:12px;white-space:normal;padding:5px 3px}
+ #adultEditor.simple-editor .se-task{grid-template-columns:32px minmax(0,1fr) auto;gap:9px;padding:12px 9px}
+ #adultEditor.simple-editor .se-task-icon{width:32px;height:32px;border-radius:10px}
+ #adultEditor.simple-editor .se-task-text small{font-size:12px}
+ #adultEditor.simple-editor .se-task-action{font-size:12px}
+ #adultEditor.simple-editor .se-footer small{max-width:58%}
+ #adultEditor.simple-editor:has(.se-times) .se-footer{bottom:-12px;padding-bottom:10px}
+ #adultEditor.simple-editor .se-times{margin:12px 0;padding:12px}
+ #adultEditor.simple-editor .se-clock-row{margin-top:7px}
+}
 </style>
 
 <script>
@@ -420,6 +498,15 @@ dialog#adultEditor.simple-editor::backdrop{background:#172b4566;backdrop-filter:
     return panelApi();
   }
 function showPanelDialog(dialog) {
+  const idx=((themeIndex()%THEMES.length)+THEMES.length)%THEMES.length;
+  const dark=idx===1;
+  for(const [key,value] of Object.entries(THEMES[idx].vars))dialog.style.setProperty(key,value);
+  if(idx===5){dialog.style.setProperty('--bg-elev','#fffdff');dialog.style.setProperty('--bg-card','#f4f0fc');}
+  dialog.style.setProperty('--teal',dark?'#61e4cb':'#087d70');
+  dialog.style.setProperty('--amber',dark?'#ffcc84':'#a65f0b');
+  dialog.style.setProperty('--button-ink',dark?'#091624':'white');
+  dialog.style.colorScheme=dark?'dark':'light';
+  dialog.setAttribute('aria-label',dialog.querySelector('h3')?.textContent||'资料管理');
   const frame = window.frameElement;
   if (!frame) { dialog.showModal(); return; }
   const parentWindow = frame.ownerDocument.defaultView;
@@ -597,7 +684,12 @@ function showPanelDialog(dialog) {
     out += '<div class=' + Q + 'metric-grid' + Q + '>' + metric('阶段基础率', base, !hasText(rec.baseRate)) + metric('累计受孕率', risk, !riskKnown && !pendingFillable) + '</div>';
     out += '<div class=' + Q + 'progress-track' + Q + ' role=' + Q + 'img' + Q + ' aria-label=' + Q + esc('已记录累计值：' + risk) + Q + '><div class=' + Q + 'progress-fill' + (pendingFillable ? ' pending-striped' : '') + Q + ' style=' + Q + 'width:' + riskWidth + '%;' + Q + '></div></div>';
     out += '<div class=' + Q + 'progress-description' + Q + '>' + esc(riskLabel) + '</div>';
-    if (rec.recordStatus === '待核查') {
+    if ((ledgerPending || riskPartial) && Number.isInteger(rec.age) && rec.age>=18 && viewFloor===null) {
+      const label=riskPartial?'有用药资料待核对':!rec.narrativeDatetime?'缺少剧情时间':
+        !rec.medicationLedger && rec.firstEvent?.confirmed && rec.pregnancyRisk==null?'已建档 · 缺少计算起点':'有计算资料待核对';
+      out += '<div class="reference-note" style="margin-top:8px">'+esc(label)+
+        '　<button type="button" id="s8RepairNow" style="border:0;background:none;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer">查看并修复</button></div>';
+    } else if (rec.recordStatus === '待核查') {
       out += '<div class=' + Q + 'reference-note' + Q + ' style=' + Q + 'margin-top:8px;' + Q + '>' + esc(
         ledgerPending
           ? '风险待核查：触发事件已确认，但计算依据不完整（缺事件时间或事件发生时的周期位置）。程序已跳过计算，不按 0% 处理，也不衰减、不结算。'
@@ -640,38 +732,71 @@ function currentEditorScope() {
 function showConfirmedStart({session, record, field, node, content, status, selectPage, submit, setDirty, lock, isOpen}) {
     content.replaceChildren();
     node('h4','确认接续起点 · '+record.name,content);
-    node('p','首个已确认事件：'+record.firstEventAt,content);
-    node('p','填写你能确认累计为 0 的剧情时刻。核算会纳入从起点到当前回复的已确认事件。',content).className='se-muted';
-    const at=field('起点的剧情日期与时间');at.type='datetime-local';at.step='1';
-    const zone=field('剧情时区');zone.value=record.firstEventAt.match(/(Z|[+-]\d\d:\d\d)$/)?.[1]||'';
+    const suggestion=record.repair?.startAt;
+    const suffix=/(Z|[+-]\d\d:\d\d)$/;
+    const zoneText=record.firstEventAt.match(suffix)?.[1]||'';
+    const clock=t=>t.replace(suffix,'').replace('T',' ').replace(/:00$/,'');
+    const box=node('section',null,content);box.className='se-times se-start-times';
+    const bar=node('div',null,box);bar.className='se-times-head';
+    const title=node('strong','',bar),toggle=node('button','手动纠正',bar);
+    toggle.hidden=!suggestion;
+    const row=(label,stamp)=>{
+        const line=node('div',null,box);line.className='se-clock-row';
+        node('span',label,line);node('b',clock(stamp),line);return line;
+    };
+    const startRow=suggestion?row('计算起点',suggestion):null;
+    row('首次事件',record.firstEventAt);
+    const hint=node('small','',box);hint.setAttribute('aria-live','polite');
+    const at=field('起点的剧情日期与时间');at.type='datetime-local';at.step='any';
+    const zone=field('剧情时区');zone.value=zoneText;zone.readOnly=true;zone.parentElement.hidden=true;
+    let automatic=!!suggestion;
+    function displayClock(){
+        title.textContent=automatic?'已找到起点时间':suggestion?'手动纠正起点':'没有可靠的起点时间';
+        toggle.textContent=automatic?'手动纠正':'恢复自动读取';
+        at.parentElement.hidden=automatic;
+        if(startRow)startRow.hidden=!automatic;
+        if(automatic)at.value=suggestion.replace(suffix,'');
+        hint.textContent='剧情时区 '+zoneText+' · '+(automatic?'来自'+record.repair.startSource+'。请确认此前是否能从零起算。':
+            '有记录时才填首次事件之前的时间。不清楚就点「暂不处理」，待办和旧资料都会保留。');
+    }
+    displayClock();
     const ack=field('我确认起点累计为 0，此前无须承接的风险、用药或开放窗口，事件资料已覆盖至本回复。');
     ack.type='checkbox';ack.style.width='auto';
     const actions=node('div',null,content);actions.className='se-actions';
-    const preview=node('button','预览核算',actions),back=node('button','返回修改资料',actions);
+    const preview=node('button','预览核算',actions),back=node('button','返回待处理事项',actions);
+    if(!suggestion)back.textContent='暂不处理';
+    preview.className='se-primary';
     const output=node('p','',content);output.setAttribute('role','status');
     const save=node('button','确认保存',content);save.className='se-primary';save.hidden=true;
     let previewId=null;
-    function invalidate(){previewId=null;save.hidden=true;output.textContent='';setDirty(true);}
+    function invalidate(){previewId=null;save.hidden=true;output.textContent='';status.textContent='';setDirty(true);}
+    toggle.onclick=()=>{
+        automatic=!automatic;invalidate();ack.checked=false;
+        displayClock();if(!automatic)at.focus();
+    };
     [at,zone,ack].forEach(el=>{el.oninput=invalidate;el.onchange=invalidate;});
-    back.onclick=()=>selectPage('edit');
+    [at,zone].forEach(input=>input.addEventListener('input',()=>{ack.checked=false;}));
+    back.onclick=()=>selectPage('pending');
     preview.onclick=async()=>{
         invalidate();
-        if(!at.value||!/^(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(zone.value.trim())||!ack.checked){
-            status.textContent='请填写起点、剧情时区，并确认上面的历史范围。';return;
-        }
-        const iso=(at.value.length===16?at.value+':00':at.value)+zone.value.trim();
+        if(!automatic&&!at.value){status.textContent='还缺起点的剧情日期和时间。';at.focus();return;}
+        if(!/^(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(zone.value.trim())){status.textContent='请填写剧情时区，例如 +08:00。';zone.focus();return;}
+        const iso=automatic?suggestion:(at.value.length===16?at.value+':00':at.value)+zone.value.trim();
+        if(Date.parse(iso)>=Date.parse(record.firstEventAt)){status.textContent='起点必须早于首个事件。';at.focus();return;}
+        if(!ack.checked){status.textContent='还需勾选确认：起点为零且资料完整。不能确认时请返回。';ack.focus();return;}
         lock(true);status.textContent='正在预览…';
         try{
             const result=await adultEditRpc({action:'previewRecovery',token:session.token,recordId:record.id,
-                request:{mode:'confirmed_start',at:iso,noPriorRiskConfirmed:true,evidence:'用户确认从所填剧情时刻以零起算，此前无须承接风险、用药或开放窗口，事件资料覆盖至当前回复。'}});
+                request:{mode:'confirmed_start',at:iso,noPriorRiskConfirmed:true,evidence:'用户确认从'+(automatic?record.repair.startSource:'手动填写的剧情时刻')+'以零起算，此前无须承接风险、用药或开放窗口，事件资料覆盖至当前回复。'}});
             if(!isOpen())return;
             const s=result.summary;
             output.textContent='起点 '+iso+' · 累计 '+(s.riskBefore==null?'未知':s.riskBefore+'%')+' → '+(s.riskAfter==null?'未知':s.riskAfter+'%')+'。'+(s.reason||'');
-            status.textContent='请核对预览。';previewId=result.previewId;save.hidden=false;
+            status.textContent='请核对预览，尚未保存。';previewId=result.previewId;save.hidden=false;
+            const dlg=content.closest('dialog');dlg.scrollTop=dlg.scrollHeight;
         }catch(e){status.textContent=e.message;}
         finally{lock(false);}
     };
-    save.onclick=()=>{if(previewId)submit({action:'applyRecovery',previewId},'edit');};
+    save.onclick=()=>{if(previewId)submit({action:'applyRecovery',previewId},'pending');};
 }
   window.s8OpenCurrentEditor = function(){
     currentEditorScope();
@@ -701,7 +826,7 @@ function showConfirmedStart({session, record, field, node, content, status, sele
       try { Promise.resolve(eventEmit('s8-independent:adult_status_v1.editor.request.v1',Object.assign({requestId:id},payload))).catch(function(e){stop();reject(e);}); } catch(e) { stop(); reject(e); }
     });
   }
-  async function openAdultEditorAdvanced() {
+  async function openAdultEditorAdvanced(targetId,focusField) {
     if(document.getElementById('adultEditor')) return;
     var dialog=document.createElement('dialog'); dialog.id='adultEditor';
     function el(tag,text,parent) {var e=document.createElement(tag);if(text)e.textContent=text;(parent||dialog).appendChild(e);return e;}
@@ -763,8 +888,12 @@ function showConfirmedStart({session, record, field, node, content, status, sele
         recoveryPreviewText.style.whiteSpace='pre-wrap';recoveryApplyButton.disabled=true;
         function recoveryInvalidate(){recoveryPreview=null;recoveryApplyButton.disabled=true;recoveryPreviewText.textContent='';}
         function recoveryInput(){var q={mode:recoveryMode.value,evidence:recoveryEvidence.value},r=session.recoveryRecords[Number(recoverySelect.value)];if(q.mode==='facts'){q.fields={pregnancyStatus:recoveryStatus.value||null};if(q.fields.pregnancyStatus!==null)q.fields.narrativeStateConfirmation={confirmed:true,source:'narrative',status:q.fields.pregnancyStatus,at:r.narrativeDatetime,evidence:q.evidence};}else{q.cycleDay=Number(recoveryDay.value);q.pregnancyStatus=recoveryStatus.value||null;q.lastHighRiskAt=recoveryLast.value.trim()||null;q.noPriorRiskConfirmed=recoveryNoRisk.checked===true;q.openWindow=JSON.parse(recoveryWindow.value);q.acknowledge=recoveryAck.checked===true;}return q;}
-        function recoveryShow(){if(!session||!usable)return;recoveryInvalidate();var r=session.recoveryRecords[Number(recoverySelect.value)];recoveryAt.value=r.narrativeDatetime||'';recoveryRisk.value=r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%';recoveryDay.value=r.cycleDay==null?'':String(r.cycleDay);recoveryStatus.value=r.pregnancyStatus||'';recoveryLast.value=r.lastHighRiskDate||'';recoveryWindow.value='null';recoveryNoRisk.checked=false;recoveryAck.checked=false;recoveryNotice.textContent=r.reason+'；'+r.missing.join('；')+(r.previousRecovery?'；本楼层有人工恢复备份，重解析后请核对是否仍生效':'');}
+        function recoveryShow(){if(!session||!usable)return;recoveryInvalidate();var r=session.recoveryRecords[Number(recoverySelect.value)];recoveryAt.value=r.narrativeDatetime||'';recoveryRisk.value=r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%';recoveryDay.value=r.cycleDay==null?'':String(r.cycleDay);recoveryStatus.value=r.pregnancyStatus||'';recoveryLast.value=r.repair?.lastHighRiskAt||r.lastHighRiskDate||'';recoveryWindow.value=JSON.stringify(r.repair?.openWindow??null);recoveryNoRisk.checked=false;recoveryAck.checked=false;recoveryNotice.textContent=r.reason+'；'+r.missing.join('；')+(r.previousRecovery?'；本楼层有人工恢复备份，重解析后请核对是否仍生效':'');}
+        const focusRecovery=session.recoveryRecords.findIndex(r=>r.id===targetId);
+        if(focusRecovery>=0)recoverySelect.value=String(focusRecovery);
+        if(focusRecovery>=0&&focusField==='state')requestAnimationFrame(()=>{recoveryStatus.focus();recoverySelect.scrollIntoView({block:'center'});});
         recoverySelect.onchange=recoveryShow;recoveryMode.onchange=recoveryInvalidate;
+        [recoveryDay,recoveryLast,recoveryStatus].forEach(e=>e.addEventListener('input',()=>{recoveryWindow.value='null';recoveryAck.checked=false;}));
         [recoveryDay,recoveryStatus,recoveryLast,recoveryNoRisk,recoveryWindow,recoveryEvidence,recoveryAck].forEach(function(x){x.oninput=recoveryInvalidate;x.onchange=recoveryInvalidate;});recoveryShow();
         recoveryPreviewButton.onclick=async function(){if(!session||!usable||submitting)return;recoveryInvalidate();submitting=true;close.disabled=true;try{var request=recoveryInput(),recordId=session.recoveryRecords[Number(recoverySelect.value)].id,reply=await adultEditRpc({action:'previewRecovery',token:session.token,recordId:recordId,request:request});recoveryPreview={id:reply.previewId,recordId:recordId,input:JSON.stringify(request)};var s=reply.summary,labels={cycleDay:'周期日',pregnancyStatus:'妊娠状态',pregnancyRisk:'累计值',lastHighRiskDate:'最后风险时刻',decayAppliedDays:'已计衰减天数',riskLedgerStatus:'风险账本状态',narrativeDatetime:'剧情时间'};recoveryPreviewText.textContent='尚未保存\n累计：'+s.riskBefore+' → '+s.riskAfter+'\n计算状态：'+s.calculationStatus+'\n'+s.reason+'\n'+s.changes.map(function(c){return (labels[c.field]||c.field)+'：'+String(c.before)+' → '+String(c.after);}).join('\n')+'\n注意：\n'+s.limitations.join('\n');recoveryApplyButton.disabled=false;}catch(e){status.textContent=e.message;}finally{submitting=false;close.disabled=false;}};
         recoveryApplyButton.onclick=function(){if(!session||!usable||submitting||!recoveryPreview)return;try{if(recoveryPreview.input!==JSON.stringify(recoveryInput())||recoveryPreview.recordId!==session.recoveryRecords[Number(recoverySelect.value)].id){recoveryInvalidate();status.textContent='资料已变化，请重新预览。';return;}}catch(e){recoveryInvalidate();status.textContent=e.message;return;}if(!window.confirm('请确认已阅读预览与限制。保存会留下原记录备份，不修改历史正文。'))return;return editorAction({action:'applyRecovery',previewId:recoveryPreview.id});};
@@ -778,7 +907,14 @@ function showConfirmedStart({session, record, field, node, content, status, sele
         [['firstEvent','首次确认事件'],['medicationLedger','风险账本与检查点'],['narrativeDatetime','明确剧情时刻'],['age','已确认年龄']].forEach(function(pair){var op=el('option',pair[1],repairField);op.value=pair[0];});
         repairJson.rows=10;repairJson.maxLength=100000;repairEvidence.maxLength=500;
         function showRepair(){if(!session||!usable)return;repairJson.value=JSON.stringify(session.repairRecords[Number(repairSelect.value)].fields[repairField.value],null,2);timeApproval.checked=false;timeDay.value='';}
-        repairSelect.onchange=showRepair;repairField.onchange=showRepair;showRepair();
+        repairSelect.onchange=showRepair;repairField.onchange=showRepair;
+        const focusIndex=session.repairRecords.findIndex(r=>r.id===targetId);
+        if(focusIndex>=0)repairSelect.value=String(focusIndex);
+        if(focusIndex>=0&&['firstEvent','medicationLedger','narrativeDatetime'].includes(focusField)){
+          repairField.value=focusField;
+          requestAnimationFrame(()=>{repairField.focus();repairSelect.scrollIntoView({block:'center'});});
+        }
+        showRepair();
         repairButton.onclick=function(){if(!session||!usable||submitting)return;var fields={};try{fields[repairField.value]=JSON.parse(repairJson.value);}catch(e){status.textContent='JSON格式不正确，未保存。';return;}var selected=session.repairRecords[Number(repairSelect.value)],edit={kind:'repair_facts',fields:fields,evidence:repairEvidence.value};if(repairField.value==='narrativeDatetime'&&Date.parse(fields.narrativeDatetime)<Date.parse(selected.fields.narrativeDatetime)){var needsCycle=['已孕','产后'].indexOf(selected.pregnancyStatus)<0;if(!timeApproval.checked||(needsCycle&&(!Number.isInteger(Number(timeDay.value))||Number(timeDay.value)<1||Number(timeDay.value)>28))){status.textContent='时间倒退需勾选确认；普通周期还须填写有依据的周期日。未保存。';return;}edit.timeCorrection={from:selected.fields.narrativeDatetime,to:fields.narrativeDatetime,cycleDay:needsCycle?Number(timeDay.value):null};}if(!window.confirm('确认这项事实有独立依据，允许按当前规则重新核对？'))return;return editorAction({action:'save',recordId:selected.id,edit:edit});};
       }
 
@@ -911,19 +1047,55 @@ function showConfirmedStart({session, record, field, node, content, status, sele
     }catch(e){status.textContent=e.message;}
   }
 
-  async function openAdultEditor() {
+  // The inbox is a view of the current session. Do not persist a second queue.
+  function inboxRows(session){
+    const records=new Map((session.currentRecords||[]).map(r=>[r.id,r]));
+    const list=[];
+    for(const check of session.recoveryRecords||[]){
+      if(!records.has(check.id)||!(check.riskLedgerStatus==='pending'||['pending','partial'].includes(check.calculationStatus)))continue;
+      const r=records.get(check.id),plan=check.repair;
+      let kind=plan?.kind||((check.firstEventAt&&!check.confirmedStartIssue)?'start':'facts');
+      if(kind==='dose'&&!r.doses?.some(d=>d.id===plan?.doseId))kind='facts';
+      const detail=kind==='start'?'已有首次事件，缺少计算起点':kind==='resume'?
+        '已保留 '+check.pregnancyRisk+'% 累计，等待确认接续':kind==='dose'?'用药时间或确认状态不完整':
+        plan?.field==='medicationLedger'&&plan?.title==='缺少首次事件依据'?'首次事件已记录，缺少对应账本依据':
+        plan?.title||check.reason||'缺少核算依据';
+      list.push({id:r.id,name:r.name,kind,detail,check,field:plan?.field||'medicationLedger'});
+    }
+    const formal=new Set((session.recoveryRecords||[]).map(r=>r.id));
+    for(const r of session.repairRecords||[]){
+      if(formal.has(r.id)||records.has(r.id)||!Number.isInteger(r.fields?.age)||r.fields.age<18)continue;
+      list.push({id:r.id,name:r.name,kind:'facts',field:'firstEvent',detail:'尚未正式建档，需核对首次事件'});
+    }
+    return list;
+  }
+  function inboxIcon(kind){
+    const paths={
+      start:'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9M12 7v5l3 2',
+      resume:'M4 11a8 8 0 1 1 2 7M4 5v6h6M9 14l2 2 5-6',
+      facts:'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5V8h5M9 12h6M9 16h4',
+      dose:'M4 14 14 4a4.25 4.25 0 0 1 6 6L10 20a4.25 4.25 0 0 1-6-6M9 9l6 6'
+    };
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    for(const [k,v] of Object.entries({width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))svg.setAttribute(k,v);
+    const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[kind]||paths.facts);svg.append(path);return svg;
+  }
+  async function openAdultEditor(targetId) {
     if(document.getElementById('adultEditor'))return;
     const dialog=document.createElement('dialog');dialog.id='adultEditor';dialog.classList.add('simple-editor');
     const node=(tag,text,parent=dialog)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.appendChild(e);return e;};
     const header=node('div',null);header.className='se-head';
-    node('h3','编辑当前资料',header);const close=node('button','关闭',header);
+    node('h3','资料管理',header);const close=node('button','关闭',header);
     const scope=node('p','读取中…');scope.className='se-muted';
     const tabs=node('div',null);tabs.className='se-tabs';
-    const editTab=node('button','修改资料',tabs),pendingTab=node('button','待处理事项',tabs),resume=node('button','恢复后续计算',tabs),advanced=node('button','其他工具',tabs);
+    const pendingTab=node('button','待处理事项',tabs),editTab=node('button','修改资料',tabs),resume=node('button','手动接续',tabs),advanced=node('button','其他工具',tabs);
     const status=node('p','');status.setAttribute('role','status');status.className='se-status';
     const content=node('div',null),footer=node('div',null);footer.className='se-footer';
-    const reload=node('button','重新读取当前资料',footer);
-    let session=null,busy=false,dead=false,dirty=false,page='edit',selected=typeof activeProfile==='string'?activeProfile:'',operation='body',uncertain=false;
+    node('small','仅修改当前回复，不改历史正文',footer);
+    content.className='se-body';
+    const reload=node('button','重新读取',footer);
+    let session=null,busy=false,dead=false,dirty=false,page='pending',selected=typeof activeProfile==='string'?activeProfile:'',operation='body',uncertain=false;
+    if(typeof targetId==='string')selected=targetId;
     const cancelSession=()=>{if(session)adultEditRpc({action:'cancel',token:session.token}).catch(()=>{});session=null;};
     const disabledBeforeLock=new WeakMap();
     const lock=state=>{busy=state;dialog.querySelectorAll('button,input,textarea,select').forEach(e=>{
@@ -967,8 +1139,8 @@ function showConfirmedStart({session, record, field, node, content, status, sele
         if(state?.status==='partial')scope.textContent=state.reason||'本回复仅有部分资料，保留已有内容。';
         const opened=await adultEditRpc({action:'open',messageId:target.messageId});
         if(dead){adultEditRpc({action:'cancel',token:opened.token}).catch(()=>{});return;}
-        session=opened;tabs.hidden=false;dirty=false;uncertain=false;scope.textContent='仅修改当前回复 · 第 '+session.messageId+' 层 · 回复版本 '+(session.swipe+1)+'。不改正文或旧楼层。';
-        status.textContent=message||(state?.status==='partial'?(state.reason||'本楼仅有部分资料，已保留当前值。'):'直接改当前资料不需要核对旧来源。');draw();
+        session=opened;tabs.hidden=false;dirty=false;uncertain=false;scope.textContent='第 '+session.messageId+' 楼　·　候选回复 '+(session.swipe+1);
+        status.textContent=message||(state?.status==='partial'?(state.reason||'本楼仅有部分资料，已保留当前值。'):'');draw();
       }catch(e){status.textContent=e.message;}
       finally{lock(false);}
     }
@@ -978,33 +1150,156 @@ function showConfirmedStart({session, record, field, node, content, status, sele
       try{
         const r=await adultEditRpc(Object.assign({token:session.token},payload));
         if(dead)return;
-        dirty=false;page=successPage;lastSig=null;render();
+        dirty=false;page=successPage;
+        if(payload.action==='applyRecovery'||payload.recordId===selected)activeProfile=selected;
+        lastSig=null;render();
         await load(r.reason||'已保存');
       }catch(e){
         status.textContent=e.message+' 输入仍保留。请先核对当前结果，再重新读取；不要连续提交。';
         uncertain=true;
-      }finally{lock(false);if(uncertain)content.querySelectorAll('button').forEach(e=>e.disabled=true);}
+      }finally{lock(false);if(uncertain)dialog.querySelectorAll('button').forEach(e=>{if(e!==reload&&e!==close)e.disabled=true;});}
     }
-    reload.onclick=()=>{if(!busy&&(!dirty||window.confirm('重新读取会放弃未保存的输入，继续吗？')))load();};
-    const selectPage=p=>{if(busy||dirty&&!window.confirm('切换页面会放弃未保存输入，继续吗？'))return;dirty=false;page=p;draw();};
+    reload.onclick=()=>{
+      if(busy||dirty&&!window.confirm('重新读取会放弃未保存的输入，继续吗？'))return;
+      if(page!=='edit')page='pending';
+      if(uncertain)tabs.querySelectorAll('button').forEach(e=>e.disabled=false);
+      load();
+    };
+    const selectPage=p=>{if(busy||uncertain||dirty&&!window.confirm('切换页面会放弃未保存输入，继续吗？'))return;dirty=false;page=p;status.textContent='';operation='body';draw();};
     editTab.onclick=()=>selectPage('edit');pendingTab.onclick=()=>selectPage('pending');
     resume.onclick=()=>{
       if(busy||dirty&&!window.confirm('进入修复会放弃未保存输入，继续吗？'))return;
-      cancelSession();dead=true;dialog.close();dialog.remove();openAdultResumeEditor();
+      cancelSession();dead=true;dialog.close();dialog.remove();openAdultResumeEditor(selected);
     };
-    advanced.onclick=()=>{
+    function toAdvanced(focusField){
       if(busy||dirty&&!window.confirm('进入高级修复会放弃未保存输入，继续吗？'))return;
-      cancelSession();dead=true;dialog.close();dialog.remove();openAdultEditorAdvanced();
-    };
+      cancelSession();dead=true;dialog.close();dialog.remove();openAdultEditorAdvanced(selected,focusField);
+    }
+    advanced.onclick=()=>toAdvanced();
     const field=(label,tag='input',parent=content)=>{const wrap=node('label',null,parent);wrap.className='se-field';node('span',label,wrap);return node(tag,null,wrap);};
+    function goTask(task){
+      if(busy||dead||uncertain)return;
+      try{currentEditorScope();}catch(e){status.textContent=e.message;return;}
+      selected=task.id;dirty=false;status.textContent='';dialog.scrollTop=0;
+      const alternative=()=>{
+        const rec=task.check;
+        if(!rec?.repair||!rec.narrativeDatetime||['已孕','产后'].includes(rec.pregnancyStatus))return;
+        const open=node('button','从现在重新接续',content);open.className='se-restart';
+        open.onclick=()=>{
+          if(busy||dirty&&!confirm('放弃未保存的输入，改从当前剧情时间重新接续？'))return;
+          cancelSession();dead=true;dialog.close();dialog.remove();openAdultResumeEditor(selected,true);
+        };
+      };
+      if(task.kind==='resume'){resume.click();return;}
+      if(task.kind==='dose'){
+        operation='dose:'+task.check.repair.doseId;page='dose';draw();alternative();return;
+      }
+      if(task.kind==='start'){
+        page='start';
+        showConfirmedStart({session,record:task.check,field,node,content,status,selectPage,submit,
+          setDirty:x=>{dirty=x;},lock,isOpen:()=>!dead});
+        alternative();
+        return;
+      }
+      showFact(task);alternative();
+    }
+    function showFact(task){
+      const item=session.repairRecords?.find(r=>r.id===task.id);
+      if(!item){status.textContent='当前回复已找不到该档案，请重新读取。';return;}
+      const key=task.field;
+      const names={firstEvent:'首次事件',medicationLedger:'原账本',narrativeDatetime:'当前剧情时间',state:'当前状态'};
+      if(!Object.hasOwn(names,key)){toAdvanced(key);return;}
+      page='fact';content.replaceChildren();
+      node('h4',task.name+' · 补充'+names[key],content);
+      node('p',task.check?.repair?.detail||'只补充有依据的资料，保存后重新核对。',content).className='se-muted';
+      const values=item.fields,old=values[key];
+      let build;
+      if(key==='firstEvent'||key==='narrativeDatetime'){
+        const isEvent=key==='firstEvent',prior=isEvent?old?.at:old;
+        if(isEvent&&!prior)node('p','这里需要事件实际发生的时间。起点时间只能用于计算，不能代替事件时间。不清楚时可返回待处理事项。',content).className='se-muted';
+        const id=isEvent?field('原事件 ID（与记录一致）'):null;
+        if(id)id.value=old?.eventId||'';
+        const date=field(isEvent?'首次事件的剧情时刻':'剧情日期与时间');
+        date.type='datetime-local';date.step='1';
+        const suffix=/(Z|[+-]\d\d:\d\d)$/;
+        date.value=String(prior||'').replace(suffix,'');
+        const zone=field('剧情时区');zone.value=String(prior||values.narrativeDatetime||'').match(suffix)?.[1]||'';
+        let day,source;
+        if(isEvent){
+          const pair=node('div',null,content);pair.className='se-twin';
+          day=field('事件当天周期日','input',pair);day.type='number';day.min=1;day.max=28;day.value=old?.cycleDayAtEvent??'';
+          source=field('周期依据','select',pair);
+          for(const [v,t] of [['','请选择'],['narrative','剧情明确'],['simulated','模拟记录']])node('option',t,source).value=v;
+          source.value=old?.cycleBasisSource||'';
+        }
+        build=reason=>{
+          if(!date.value||!/^(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(zone.value.trim()))throw Error('请核对剧情时间和时区。');
+          const stamp=(date.value.length===16?date.value+':00':date.value)+zone.value.trim();
+          if(!isEvent)return {narrativeDatetime:stamp};
+          if(!id.value.trim()||!source.value||!day.value||!day.validity.valid)throw Error('请核对事件 ID、周期日（1–28）和周期依据。');
+          if(Date.parse(stamp)>Date.parse(values.narrativeDatetime))throw Error('首次事件不能晚于当前剧情。');
+          return {firstEvent:{...old,eventId:id.value.trim(),at:stamp,cycleDayAtEvent:Number(day.value),cycleBasisSource:source.value,cycleBasisMissing:false,confirmed:true,evidence:reason}};
+        };
+      }else if(key==='state'){
+        const state=field('有明确依据的状态','select');
+        for(const t of ['','未孕','已孕','产后'])node('option',t||'请选择',state).value=t;
+        build=reason=>{
+          if(!state.value)throw Error('请选择有依据的当前状态。');
+          return {pregnancyStatus:state.value,narrativeStateConfirmation:{confirmed:true,source:'narrative',status:state.value,at:values.narrativeDatetime,evidence:reason}};
+        };
+      }else{
+        const json=field('原账本内容（JSON）','textarea');json.rows=7;json.maxLength=100000;
+        json.value=old?JSON.stringify(old,null,2):'';
+        build=()=>{
+          let value;try{value=JSON.parse(json.value);}catch{throw Error('账本不是有效的 JSON，请检查格式。');}
+          if(!value||typeof value!=='object'||Array.isArray(value))throw Error('请提供完整账本，不能用空值覆盖。');
+          return {medicationLedger:value};
+        };
+      }
+      const reason=field('补充依据');reason.maxLength=500;
+      content.querySelectorAll('input,select,textarea').forEach(e=>e.oninput=e.onchange=()=>dirty=true);
+      const actions=node('div',null,content);actions.className='se-actions';
+      const save=node('button','核对并保存',actions);save.className='se-primary';
+      node('button','返回待处理事项',actions).onclick=()=>selectPage('pending');
+      save.onclick=()=>{
+        try{
+          const evidence=reason.value.trim();if(!evidence)throw Error('请填写补充依据。');
+          const fields=build(evidence);
+          if(!confirm('确认'+task.name+'的'+names[key]+'资料属实，并保存至当前回复？'))return;
+          submit({action:'save',recordId:task.id,edit:{kind:'repair_facts',fields,evidence}},'pending');
+        }catch(err){status.textContent=err.message;dialog.scrollTop=0;}
+      };
+    }
     function draw(){
-      content.replaceChildren();if(!session)return;
-      editTab.setAttribute('aria-pressed',String(page==='edit'));pendingTab.setAttribute('aria-pressed',String(page==='pending'));
-      const receipts=session.simplePending||[];
-      pendingTab.textContent='待处理事项'+(receipts.length?' · '+receipts.reduce((n,r)=>n+r.count,0):'');
+      content.replaceChildren();dialog.scrollTop=0;if(!session)return;
+      editTab.setAttribute('aria-pressed',String(page==='edit'));pendingTab.setAttribute('aria-pressed',String(page!=='edit'));
+      const receipts=(session.simplePending||[]).filter(x=>x.facts?.length);
+      const tasks=inboxRows(session).sort((a,b)=>Number(b.id===selected)-Number(a.id===selected));
+      const total=tasks.length+receipts.reduce((n,r)=>n+r.facts.length,0);
+      pendingTab.textContent='待处理事项';
+      if(total)node('span',total,pendingTab).className='se-count';
       if(page==='pending'){
-        if(!receipts.length){node('p','没有需要处理的旧人工修改。',content);return;}
-        node('p','旧修改不会自动覆盖现在。结束旧修改不等于补齐计算依据。',content).className='se-muted';
+        if(!total){
+          const empty=node('section',null,content);empty.className='se-empty';
+          empty.append(inboxIcon('resume'));
+          node('h4','暂无待处理事项',empty);
+          node('p','需要修改描述或补记用药？',empty);
+          node('button','修改当前资料',empty).onclick=()=>selectPage('edit');return;
+        }
+        if(tasks.length)node('h4','档案修复',content).className='se-block-title';
+        const labels={start:'确认起点',resume:'核对接续',dose:'核对用药',facts:'补充资料'};
+        for(const task of tasks){
+          const item=node('button',null,content);item.className='se-task';item.dataset.recordId=task.id;item.dataset.kind=task.kind;
+          const icon=node('span',null,item);icon.className='se-task-icon';icon.append(inboxIcon(task.kind));
+          const text=node('span',null,item);text.className='se-task-text';
+          const duplicate=tasks.some(t=>t!==task&&t.name===task.name);
+          node('strong',task.name+(duplicate?' · '+task.id:''),text);node('small',task.detail,text);
+          node('span',labels[task.kind],item).className='se-task-action';
+          item.onclick=()=>goTask(task);
+        }
+        if(!receipts.length)return;
+        node('h4','旧人工修改',content).className='se-block-title';
+        node('p','对比后选择保留哪个版本。不会自动覆盖现有资料。',content).className='se-muted';
         for(const receipt of receipts)for(const fact of receipt.facts){
           const card=node('section',null,content);card.className='se-review';
           const rec=(session.currentRecords||[]).find(r=>r.id===fact.recordId);
@@ -1023,7 +1318,7 @@ function showConfirmedStart({session, record, field, node, content, status, sele
           keep.onclick=()=>{if(window.confirm('保留当前资料，结束这条旧修改？不会改变任何计算值。'))submit({action:'dismissPending',receiptId:receipt.id,selectedKeys:[fact.key]},'pending');};
           use.disabled=!rec;
           use.onclick=()=>{if(!rec){status.textContent='此入口没有可编辑的对应档案。';return;}if(window.confirm('确定用这条旧修改替换对应的当前资料？旧来源仍需通过核对。'))submit({action:'applyPendingCurrent',receiptId:receipt.id,selectedKeys:[fact.key]},'pending');};
-          later.onclick=()=>{status.textContent='暂时保留这条待办，未改数据。';selectPage('edit');};
+          later.onclick=()=>{status.textContent='已保留待办，没有修改资料。';card.hidden=true;};
         }
         return;
       }
@@ -1034,22 +1329,12 @@ function showConfirmedStart({session, record, field, node, content, status, sele
       chooser.onchange=()=>{if(dirty&&!window.confirm('切换角色会放弃未保存输入，继续吗？')){chooser.value=selected;return;}selected=chooser.value;dirty=false;operation='body';draw();};
       const r=records.find(x=>x.id===selected);
       node('p','剧情时间：'+(r.narrativeDatetime||'未记录')+' · 周期日：'+(r.cycleDay??'未知')+' · 累计：'+(r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%'),content).className='se-muted';
-      const check=(session.recoveryRecords||[]).find(x=>x.id===selected);
-      if(check && (check.riskLedgerStatus==='pending'||['pending','partial'].includes(check.calculationStatus))){
-        const info=node('section',null,content);info.className='se-review';
-        node('h4',check.calculationStatus==='partial'?'部分资料已核算':'风险待核查',info);
-        if(check.reason)node('p',check.reason,info);
-        for(const missing of (check.missing||[]))node('p',missing,info);
-        if(check.firstEventAt&&!check.confirmedStartIssue){
-          const button=node('button','确认起点并重算',info);
-          button.onclick=()=>{
-            if(dirty&&!confirm('放弃尚未保存的修改，进入起点核对？'))return;
-            dirty=false;showConfirmedStart({session,record:check,field,node,content,status,selectPage,submit,
-                setDirty:x=>{dirty=x;},lock,isOpen:()=>!dead});
-          };
-        }else node('p',(check.confirmedStartIssue||'缺少已确认首事件的剧情时刻。')+' 可在「其他工具」查看并补充已有依据的资料。',info);
+      if(page==='dose')node('h4','核对用药 · '+r.name,content);
+      else if(tasks.some(task=>task.id===selected)){
+        node('button','查看待处理事项',content).onclick=()=>selectPage('pending');
       }
       const type=field('要修改的内容','select');
+      if(page==='dose')chooser.parentElement.hidden=type.parentElement.hidden=true;
       const opts=[['body','身体状况描述'],...r.doses.map(d=>['dose:'+d.id,'服药：'+d.name]),['dose_new','补记一条服药']];
       for(const [v,label]of opts){const o=node('option',label,type);o.value=v;}if(!opts.some(x=>x[0]===operation))operation='body';type.value=operation;
       type.onchange=()=>{if(dirty&&!window.confirm('切换内容会放弃未保存输入，继续吗？')){type.value=operation;return;}operation=type.value;dirty=false;draw();};
@@ -1072,7 +1357,8 @@ function showConfirmedStart({session, record, field, node, content, status, sele
       const actions=node('div',null,content);actions.className='se-actions';
       const save=node('button','保存修改',actions);save.className='se-primary';
       const reset=node('button','取消本次输入',actions);
-      reset.onclick=()=>{dirty=false;draw();status.textContent='已取消未保存输入，数据没有变化。';};
+      if(page==='dose'){reset.textContent='返回待处理事项';reset.onclick=()=>selectPage('pending');}
+      else reset.onclick=()=>{dirty=false;draw();status.textContent='已取消未保存输入，数据没有变化。';};
       save.onclick=()=>{
         let edit={kind:'body',value:body?.value};
         if(operation==='body'&&(!body.value.trim()||body.value.length>2000)){status.textContent='请填写1–2000字的描述，尚未提交。';return;}
@@ -1083,9 +1369,9 @@ function showConfirmedStart({session, record, field, node, content, status, sele
           if(edit.kind==='dose')edit.doseId=operation.slice(5);
           if(!window.confirm('保存这条服药资料，并按现有规则核对关联结果？'))return;
         }
-        submit({action:'saveCurrent',recordId:selected,edit});
+        submit({action:'saveCurrent',recordId:selected,edit},page==='dose'?'pending':'edit');
       };
-      node('p','当前起点接续请用“恢复后续计算”；周期纠正、历史恢复在“其他工具”。此处不直接改累计概率。',content).className='se-muted';
+      if(page==='edit')node('p','修复问题请到「待处理事项」。周期纠正、历史恢复在「其他工具」。',content).className='se-muted';
     }
     function describe(edit){
       if(edit?.kind==='body')return String(edit.value||'');
@@ -1097,7 +1383,7 @@ function showConfirmedStart({session, record, field, node, content, status, sele
   }
 
 // Production UI: uses the existing scoped RPC service, never a demo snapshot.
-async function openAdultResumeEditor() {
+async function openAdultResumeEditor(targetId,startFresh=false) {
   if(document.getElementById('adultEditor'))return;
   const d=document.createElement('dialog');d.id='adultEditor';d.className='simple-editor';
   const el=(tag,text,parent=d)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.appendChild(e);return e;};
@@ -1107,36 +1393,187 @@ async function openAdultResumeEditor() {
   const footer=el('div');footer.className='se-actions se-footer';
   const back=el('button','返回编辑',footer),save=el('button','预览结果',footer);save.className='se-primary';
   let session=null,preview=null,request=null,selected=typeof activeProfile==='string'?activeProfile:'',busy=false,dead=false,dirty=false,stage='form';
+  if(typeof targetId==='string')selected=targetId;
+  let manualTimes=false;
   const cancel=()=>{if(session)adultEditRpc({action:'cancel',token:session.token}).catch(()=>{});session=null;};
   function leave(next){if(busy)return;if(dirty&&!confirm('放弃尚未保存的输入或预览？'))return;dead=true;cancel();d.close();d.remove();if(next)next();}
   close.onclick=()=>leave();back.onclick=()=>leave(openAdultEditor);
   d.addEventListener('cancel',e=>{e.preventDefault();leave();});
-  body.addEventListener('input',()=>{if(stage==='form'){dirty=true;status.textContent='';}});
-  body.addEventListener('change',()=>{if(stage==='form'){dirty=true;status.textContent='';}});
+  const edited=e=>{if(stage==='form'&&e.target.dataset.role!=='chooser'){dirty=true;status.textContent='';}};
+  body.addEventListener('input',edited);
+  body.addEventListener('change',edited);
   const field=(text,type='text',value='')=>{const label=el('label',null,body);label.className='se-field';el('span',text,label);const input=el(type==='select'?'select':'input',null,label);if(type!=='select')input.type=type;input.value=value;return input;};
   function records(){const ids=new Set((session.currentRecords||[]).map(x=>x.id));return (session.recoveryRecords||[]).filter(x=>ids.has(x.id));}
+  function restartForm(r){
+    stage='form';preview=null;body.replaceChildren();status.textContent='';d.scrollTop=0;
+    title.textContent='从现在重新接续';step.textContent='1 / 3 · '+r.name+' · 仅修改当前回复';
+    const header=el('div',null,body);header.className='se-restart-info';
+    el('strong',r.narrativeDatetime.replace('T',' '),header);
+    el('small','旧事件、用药、残留和未完成的结算仅备份，不再参与计算。新事件从此后另开 48 小时窗口。',header);
+    const known=typeof r.pregnancyRisk==='number'&&r.pregnancyRisk>=0&&r.pregnancyRisk<=100;
+    const draft=request?.mode==='restart'?request:null;
+    const source=field('起点累计','select');
+    if(known)el('option','保留当前累计 · '+r.pregnancyRisk+'%',source).value='keep';
+    el('option',known?'手动填写新的累计':'当前累计未知，请自行填写',source).value='manual';
+    source.value=draft?.source??(known?'keep':'manual');
+    const amount=field('填写累计（0–100%）','number',draft?.risk??'');
+    amount.min='0';amount.max='100';amount.step='0.01';amount.placeholder='例如 45.68';
+    const day=field('确认当前周期日（1–28）','number',draft?.cycleDay??r.cycleDay??'');
+    day.min='1';day.max='28';day.step='1';
+    const state=field('当前妊娠状态','select');
+    el('option','请核对当前状态',state).value='';
+    el('option','我确认当前未孕',state).value='未孕';
+    state.value=(draft?.pregnancyStatus??r.pregnancyStatus)==='未孕'?'未孕':'';
+    el('p','保留当前剧情时间。衰减从此时重新计时。若后续没有新风险事件而结算成功，孕期从接续日期起算。',body).className='se-muted';
+    const ack=field('我确认从此时重新接续，起点累计已包含要保留的部分，不追溯更早的数据。','checkbox');ack.style.width='auto';
+    const changed=()=>{ack.checked=false;amount.parentElement.hidden=source.value!=='manual';};
+    for(const input of [source,amount,day,state]){input.oninput=changed;input.onchange=changed;}
+    changed();back.textContent='返回';back.hidden=false;
+    back.onclick=()=>{if(dirty&&!confirm('放弃未保存的接续设置？'))return;request=null;dirty=false;form();};
+    save.disabled=false;save.hidden=false;save.textContent='预览结果';
+    save.onclick=async()=>{
+      if(busy||!session)return;
+      try{
+        const manual=source.value==='manual';
+        if(manual&&(amount.value===''||!amount.validity.valid||!Number.isFinite(amount.valueAsNumber)))throw Error('请填写 0 到 100 之间的累计，最多两位小数。');
+        if(!day.value||!day.validity.valid)throw Error('请确认当前周期日。');
+        if(state.value!=='未孕')throw Error('仅在当前确为未孕时使用此入口。');
+        if(!ack.checked)throw Error('请确认不再追溯旧数据。');
+        request={mode:'restart',source:source.value,...(manual?{risk:amount.valueAsNumber}:{}),
+          cycleDay:day.valueAsNumber,pregnancyStatus:state.value,at:r.narrativeDatetime,acknowledge:true,
+          evidence:'用户选择'+(manual?'手填':'保留')+'累计，从当前剧情时刻接续，先前资料只备份。'};
+        busy=true;save.disabled=back.disabled=close.disabled=true;
+        body.querySelectorAll('input,select').forEach(e=>e.disabled=true);
+        preview=await adultEditRpc({action:'previewRecovery',token:session.token,recordId:selected,request});
+        if(!dead)showPreview();
+      }catch(e){status.textContent=e.message+' 未保存。';}
+      finally{busy=false;save.disabled=back.disabled=close.disabled=false;body.querySelectorAll('input,select').forEach(e=>e.disabled=false);}
+    };
+  }
   function form(){
+    title.textContent='恢复后续计算';d.scrollTop=0;
     stage='form';preview=null;body.replaceChildren();step.textContent='1 / 3 · 确认当前资料，不回改旧正文';save.textContent='预览结果';save.hidden=false;save.disabled=false;back.textContent='返回编辑';back.onclick=()=>leave(openAdultEditor);
     const rs=records();if(!rs.length){status.textContent='没有可接续的18岁以上正式档案。';save.disabled=true;return;}
     if(!rs.some(x=>x.id===selected))selected=rs[0].id;
     const chooser=field('角色','select');rs.forEach(r=>{const o=el('option',r.name,chooser);o.value=r.id;});chooser.value=selected;
-    chooser.onchange=()=>{if(dirty&&!confirm('切换角色会放弃尚未保存的输入，继续吗？')){chooser.value=selected;return;}selected=chooser.value;request=null;dirty=false;form();};
+    chooser.dataset.role='chooser';
+    chooser.onchange=()=>{if(dirty&&!confirm('切换角色会放弃尚未保存的输入，继续吗？')){chooser.value=selected;return;}selected=chooser.value;request=null;manualTimes=false;dirty=false;form();};
+    status.textContent='';back.textContent='返回待处理事项';back.onclick=()=>leave(()=>openAdultEditor(selected));
     const r=rs.find(x=>x.id===selected);
-    el('p','剧情时刻：'+(r.narrativeDatetime||'未知')+' · 保留累计：'+(r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%'),body).className='se-muted';
+    const stamp=r.narrativeDatetime?.replace('T',' ').replace(/:00(?=Z$|[+-]\d\d:\d\d$)/,'').replace(/(Z|[+-]\d\d:\d\d)$/,'');
+    el('p','剧情时间 '+(stamp||'未知')+' · 当前累计 '+(r.pregnancyRisk==null?'未知':r.pregnancyRisk+'%'),body).className='se-muted';
     if(['已孕','产后'].includes(r.pregnancyStatus)){status.textContent='当前是'+r.pregnancyStatus+'，不能通过普通周期接续改成未孕。请返回编辑查看对应资料。';save.disabled=true;return;}
+    const plan=r.repair;
+    if(plan&&r.narrativeDatetime){
+      if(startFresh){startFresh=false;restartForm(r);return;}
+      const fresh=el('button','从现在重新接续',body);fresh.className='se-restart';
+      fresh.onclick=()=>{
+        if(busy||dirty&&!confirm('放弃未保存的输入，改从当前剧情时间重新接续？'))return;
+        dirty=false;request=null;restartForm(r);
+      };
+    }
+    if(plan?.canResume===false||r.pregnancyRisk==null||!r.narrativeDatetime){
+      status.textContent=plan?.blockReason||'缺少当前剧情时间或可信累计，请返回修改资料。';
+      step.textContent='当前不能直接接续';
+      save.hidden=true;
+      const go=el('button',plan?.kind==='start'?'返回核对起点':'返回核对资料',body);
+      go.className='se-primary';go.onclick=()=>leave(()=>openAdultEditor(selected));return;
+    }
     const day=field('确认当前周期日（1–28）','number',request?.cycleDay??r.cycleDay??'');day.min='1';day.max='28';day.step='1';
     const state=field('当前妊娠状态','select');
     [['','请选择'],['未孕','我确认当前未孕'],['unknown','仍未知（可能继续阻止衰减）']].forEach(([v,t])=>{const o=el('option',t,state);o.value=v;});
-    state.value=request?(request.pregnancyStatus??'unknown'):'';
-    const date=field('最后风险事件的剧情时间','datetime-local',(request?.lastHighRiskAt??r.lastHighRiskDate??'').replace(/(Z|[+-]\d{2}:\d{2})$/,''));date.step='1';
-    const offset=field('剧情时区','text',(request?.lastHighRiskAt||r.lastHighRiskDate||r.narrativeDatetime||'').match(/(Z|[+-]\d{2}:\d{2})$/)?.[1]||'');
+    state.value=request?(request.pregnancyStatus??'unknown'):(r.pregnancyStatus==='未孕'?'未孕':'');
+    const box=el('section',null,body);box.className='se-times';
+    const bar=el('div',null,box);bar.className='se-times-head';
+    const heading=el('strong','',bar),toggle=el('button','手动纠正',bar);
+    const info=el('div',null,box);info.setAttribute('aria-live','polite');
+    const unknownClock=!plan?.lastHighRiskAt&&!plan?.timeIssue&&r.pregnancyRisk>0;
+    const lastAt=request?request.lastHighRiskAt:plan?plan.lastHighRiskAt:r.lastHighRiskDate;
+    const date=field('最后风险事件的剧情时间','datetime-local',(lastAt||'').replace(/(Z|[+-]\d{2}:\d{2})$/,''));date.step='1';
+    const offset=field('剧情时区','text',(r.narrativeDatetime||'').match(/(Z|[+-]\d{2}:\d{2})$/)?.[1]||'');
+    offset.readOnly=true;
     const noRisk=field('累计为0且确无待计衰减的历史风险时，才勾选','checkbox');noRisk.style.width='auto';noRisk.checked=request?.noPriorRiskConfirmed===true;
-    const windowStart=field('若最近风险在48小时内：窗口开始的剧情时间','datetime-local',request?.openWindow?.startAt?.replace(/(Z|[+-]\d{2}:\d{2})$/,'')||'');windowStart.step='1';
-    const maximum=field('该窗口已计入的最大贡献（0–30）','number',request?.openWindow?.maximum??'');maximum.min='0';maximum.max='30';maximum.step='any';
-    function windowVisibility(){const at=date.value?date.value+offset.value:null;const delta=Date.parse(r.narrativeDatetime)-Date.parse(at);const needed=Number.isFinite(delta)&&delta>=0&&delta<=48*3600000;windowStart.parentElement.hidden=maximum.parentElement.hidden=!needed;}
-    [date,offset].forEach(x=>x.addEventListener('input',windowVisibility));windowVisibility();
+    const win=request?request.openWindow:plan?.openWindow;
+    const windowStart=field('48 小时窗口的起始时间','datetime-local',win?.startAt?.replace(/(Z|[+-]\d{2}:\d{2})$/,'')||'');windowStart.step='1';
+    const maximum=field('该窗口已计入的最大贡献（0–30）','number',win?.maximum??'');maximum.min='0';maximum.max='30';maximum.step='any';
+    const local=t=>t?.replace(/(Z|[+-]\d\d:\d\d)$/,'')||'';
+    const iso=x=>x.value?(x.value.length===16?x.value+':00':x.value)+offset.value.trim():null;
+    const needsWindow=()=>{
+      if(!date.value)return false;
+      const delta=Date.parse(r.narrativeDatetime)-Date.parse(iso(date));
+      return Number.isFinite(delta)&&delta>=0&&delta<=48*3600000;
+    };
+    const originalBasis=()=>+day.value===r.cycleDay && (state.value==='unknown'?null:state.value||null)===(r.pregnancyStatus??null);
+    const autoLast=()=>!manualTimes&&!!plan?.lastHighRiskAt&&Date.parse(iso(date))===Date.parse(plan.lastHighRiskAt);
+    const autoWindow=()=>autoLast()&&originalBasis()&&needsWindow()&&!!plan?.openWindow&&
+      Date.parse(iso(windowStart))===Date.parse(plan.openWindow.startAt)&&maximum.value!==''&&Number(maximum.value)===plan.openWindow.maximum;
+    const row=(label,value)=>{
+      const line=el('div',null,info);line.className='se-clock-row';
+      el('span',label,line);el('b',value,line);
+    };
+    const format=value=>local(value).replace('T',' ').replace(/:00$/,(s,i)=>i===16?'':s);
+    function sync(){
+      const needed=needsWindow(),lastReady=autoLast(),winReady=autoWindow();
+      info.replaceChildren();
+      const defer=unknownClock&&!manualTimes;
+      date.parentElement.hidden=lastReady||defer;
+      offset.parentElement.hidden=true;
+      noRisk.parentElement.hidden=r.pregnancyRisk!==0||!!date.value;
+      windowStart.parentElement.hidden=maximum.parentElement.hidden=!needed||winReady;
+      toggle.hidden=!plan?.lastHighRiskAt&&!unknownClock;
+      toggle.textContent=unknownClock?(manualTimes?'取消填写':'手动填写'):manualTimes?'恢复自动读取':'手动纠正';
+      back.textContent=defer?'暂不处理':'返回待处理事项';
+      save.hidden=defer;
+      ack.parentElement.hidden=defer;
+      day.parentElement.hidden=state.parentElement.hidden=defer;
+      if(defer){
+        step.textContent='缺少旧时间，可从当前剧情重新接续';
+        heading.textContent='已保留原累计 '+r.pregnancyRisk+'%';
+        el('small','不知道旧时间，可以保留或手填累计，从现在恢复计算。若想保留旧窗口，找到原记录后再手动填写。',info);
+        el('small','选「暂不处理」会保留待办，相关计算继续暂停。',info);
+        return;
+      }
+      step.textContent='1 / 3 · 确认当前资料，不回改旧正文';
+      heading.textContent=manualTimes?'手动纠正时间':lastReady?(needed&&!winReady?'已读取末次时间':'时间已自动读取'):(date.value||noRisk.checked?'核对已填资料':'需要补充时间');
+      if(lastReady)row('最后风险事件',format(plan.lastHighRiskAt));
+      if(winReady){
+        row('48 小时窗口起点',format(plan.openWindow.startAt));
+        row('窗口内最大贡献',plan.openWindow.maximum+'%');
+      }else if(lastReady&&!needed)row('48 小时窗口','已结束，无需填写');
+      let msg=plan?.timeSource==='ledger'?'来自本角色的账本重算。':'来自本角色的已存记录。';
+      if(plan?.timeSource==='previous')msg='来自第 '+plan.timeSourceFloor+' 楼同一角色、同一剧情时间的账本，已核对当前累计。';
+      if(!lastReady)msg=manualTimes?'请按剧情记录纠正，不能确认时请返回。':noRisk.checked?'你已确认无需承接历史风险。':plan?.timeIssue||'缺少可核对的末次时间，请按原记录填写。';
+      if(needed&&!winReady)msg+=originalBasis()?' 这组的起点和最大贡献需要核对，不一定等于最后一次。':' 周期或状态已改，原窗口不能直接套用。';
+      el('small','剧情时区 '+offset.value+' · '+msg,info);
+    }
     const ack=field('我确认以上资料，将当前累计作为接续起点；不代表旧历史已核算正确','checkbox');ack.style.width='auto';ack.checked=request?.acknowledge===true;
-    el('p','不直接改累计值，不补算更早的服药修正。未孕只是当前状态，不锁定后续结算。预览不保存。',body).className='se-muted';
+    sync();
+    function resetWindow(){
+      const latest=autoLast()&&originalBasis()&&needsWindow()?plan.openWindow:null;
+      windowStart.value=local(latest?.startAt);
+      maximum.value=latest?.maximum??'';
+    }
+    toggle.onclick=()=>{
+      if(busy)return;
+      manualTimes=!manualTimes;
+      ack.checked=false;noRisk.checked=false;status.textContent='';
+      if(!manualTimes){
+        date.value=local(plan?.lastHighRiskAt);
+        resetWindow();
+      }
+      sync();
+      if(manualTimes)date.focus();
+    };
+    for(const control of [day,state,date,offset,noRisk,windowStart,maximum]){
+      control.addEventListener('input',()=>{
+        ack.checked=false;
+        if([day,state,date,offset].includes(control)){
+          resetWindow();noRisk.checked=false;
+        }
+        sync();
+      });
+    }
+    if(!unknownClock)el('p','预览不会保存。保留当前累计，不补算此前用药。未孕只代表当前状态。',body).className='se-muted';
     save.onclick=async()=>{
       if(busy||!session)return;
       try{
@@ -1144,42 +1581,61 @@ async function openAdultResumeEditor() {
         if(!day.value||!Number.isInteger(+day.value)||+day.value<1||+day.value>28)throw Error('周期日必须是1–28的整数。');
         if(!ack.checked)throw Error('请确认人工接续起点。');
         if(!/^(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(offset.value.trim()))throw Error('请填写有效剧情时区。');
-        const iso=x=>x.value?(x.value.length===16?x.value+':00':x.value)+offset.value.trim():null;
-        let window=null;if(!windowStart.parentElement.hidden){if(!windowStart.value||maximum.value==='')throw Error('最近48小时窗口仍开放，请补齐开始时刻及已计最大贡献。');window={startAt:iso(windowStart),maximum:Number(maximum.value)};}
-        request={mode:'resume',cycleDay:+day.value,pregnancyStatus:state.value==='unknown'?null:state.value,lastHighRiskAt:iso(date),noPriorRiskConfirmed:noRisk.checked,openWindow:window,acknowledge:true,evidence:'用户在面板确认当前周期日、妊娠状态及风险时点，接受当前累计为人工接续起点；不证明更早历史正确。'};
-        busy=true;save.disabled=true;close.disabled=true;back.disabled=true;body.querySelectorAll('input,select').forEach(e=>e.disabled=true);
+        if(!date.value&&!noRisk.checked)throw Error(r.pregnancyRisk===0?'请补充末次风险时间，或确认没有需承接的历史风险。':'请核对最后风险事件的剧情时间。');
+        let window=null;
+        if(autoWindow())window={...plan.openWindow};
+        else if(needsWindow()){
+          if(!windowStart.value||maximum.value==='')throw Error('请补齐窗口起点和已计最大贡献。');
+          window={startAt:iso(windowStart),maximum:Number(maximum.value)};
+        }
+        request={mode:'resume',cycleDay:+day.value,pregnancyStatus:state.value==='unknown'?null:state.value,lastHighRiskAt:autoLast()?plan.lastHighRiskAt:iso(date),noPriorRiskConfirmed:noRisk.checked,openWindow:window,acknowledge:true,evidence:'用户在面板确认当前周期日、妊娠状态及风险时点，接受当前累计为人工接续起点；不证明更早历史正确。'};
+        busy=true;save.disabled=true;close.disabled=true;back.disabled=true;body.querySelectorAll('input,select,button').forEach(e=>e.disabled=true);
         preview=await adultEditRpc({action:'previewRecovery',token:session.token,recordId:selected,request});
         if(!dead)showPreview();
       }catch(e){status.textContent=e.message+' 未提交保存。';}
-      finally{busy=false;save.disabled=false;close.disabled=false;back.disabled=false;body.querySelectorAll('input,select').forEach(e=>e.disabled=false);}
+      finally{busy=false;save.disabled=false;close.disabled=false;back.disabled=false;body.querySelectorAll('input,select,button').forEach(e=>e.disabled=false);}
     };
   }
   function showPreview(){
-    stage='preview';body.replaceChildren();step.textContent='2 / 3 · 核对变化，尚未保存';status.textContent='';back.textContent='返回修改';back.onclick=()=>{dirty=true;form();};
+    stage='preview';body.replaceChildren();d.scrollTop=0;step.textContent='2 / 3 · 核对变化，尚未保存';status.textContent='';back.textContent='返回修改';
     const s=preview.summary,r=records().find(x=>x.id===selected);
+    const restart=request.mode==='restart';
+    back.onclick=()=>{dirty=true;restart?restartForm(r):form();};
     el('h4',r.name,body);
-    el('p','累计：'+s.riskBefore+'% → '+s.riskAfter+'%（保持当前起点）',body);
+    const summary=el('div',null,body);summary.className='se-restart-info';
+    el('strong','累计 '+(s.riskBefore==null?'未知':s.riskBefore+'%')+' → '+s.riskAfter+'%',summary);
+    if(restart){
+      el('small',request.at.replace('T',' ')+' · Day '+request.cycleDay+' · 当前未孕',summary);
+      el('small','旧资料仅备份。重新计时，不新增风险事件，也不沿用旧窗口。',summary);
+    }
+    if(request.lastHighRiskAt)el('p','最后风险事件：'+request.lastHighRiskAt.replace('T',' '),body);
+    if(request.openWindow)el('p','48 小时窗口起点：'+request.openWindow.startAt.replace('T',' ')+' · 最大贡献 '+request.openWindow.maximum+'%',body);
     const labels={cycleDay:'周期日',pregnancyStatus:'妊娠状态',decayAppliedDays:'历史衰减计数',lastHighRiskDate:'最后风险时刻',riskLedgerStatus:'账本状态',narrativeDatetime:'剧情时刻'};
-    for(const c of s.changes)el('p',(labels[c.field]||c.field)+'：'+(c.before??'未知')+' → '+(c.after??'未知'),body);
-    el('p','计算结果：'+(s.calculationStatus==='applied'?'本次接续可用':s.calculationStatus)+'；'+s.reason,body);
-    el('p','保存原记录备份；旧历史不因此被确认。此操作不修正其他角色。',body).className='se-muted';
+    const display=v=>({complete:'已接续',pending:'待核对',partial:'部分核对',no_qualifying_event:'无适用事件'})[v]??v??'未知';
+    for(const c of s.changes){
+      if(c.field==='pregnancyRisk'||restart&&c.field==='decayAppliedDays')continue;
+      el('p',(labels[c.field]||c.field)+'：'+display(c.before)+' → '+display(c.after),body);
+    }
+    el('p',restart?'保存后按这个累计继续计算，起点及以前的事件不再追溯。':s.reason,body);
+    el('p','原档案会先备份。只改当前角色，不改旧楼。',body).className='se-muted';
     save.textContent='确认保存接续';
     save.onclick=async()=>{
       if(busy||!session||!preview)return;
       busy=true;save.disabled=true;back.disabled=true;close.disabled=true;status.textContent='正在保存并回读…';
       try{
         const result=await adultEditRpc({action:'applyRecovery',token:session.token,previewId:preview.previewId});
-        session=null;dirty=false;lastSig=null;render();
+        session=null;dirty=false;activeProfile=selected;lastSig=null;render();
         const opened=await adultEditRpc({action:'open',messageId:getMsgId()});
         if(dead){adultEditRpc({action:'cancel',token:opened.token}).catch(()=>{});return;}
         session=opened;const now=(opened.recoveryRecords||[]).find(x=>x.id===selected);
-        if(!now||now.cycleDay!==request.cycleDay||now.pregnancyRisk!==preview.summary.riskAfter||now.pregnancyStatus!==request.pregnancyStatus)throw Error('保存后当前值与预览不同，请检查是否有其他更新');
+        if(!now||now.cycleDay!==request.cycleDay||now.pregnancyRisk!==preview.summary.riskAfter||now.pregnancyStatus!==request.pregnancyStatus||
+           restart&&(now.narrativeDatetime!==request.at||now.riskLedgerStatus!=='complete'||now.calculationStatus!=='applied'))throw Error('保存后当前值与预览不同，请检查是否有其他更新');
         stage='done';title.textContent='接续已保存';step.textContent='3 / 3 · 已回读当前回复';body.replaceChildren();
         el('p',now.name+' · Day'+now.cycleDay+' · 累计 '+now.pregnancyRisk+'% · '+(now.pregnancyStatus??'未知'),body);
         el('p',result.reason,body).className='se-muted';
         el('p','旧服药等历史修正未补算；本页不模拟下一天，不自动推进剧情。',body).className='se-muted';
         status.textContent='已保存。未孕不是永久锁定，后续仍按剧情及合法结算更新。';
-        save.textContent='完成';save.onclick=()=>leave();back.hidden=true;save.disabled=false;
+        save.textContent='返回待处理事项';save.onclick=()=>leave(()=>openAdultEditor(selected));back.hidden=true;save.disabled=false;d.scrollTop=0;
       }catch(e){
         stage='uncertain';cancel();status.textContent='未能完整确认保存结果：'+e.message+'。请关闭后重新读取；不要连续重交，不自动回滚。';save.hidden=true;back.hidden=true;
       }finally{busy=false;close.disabled=false;}
@@ -1223,6 +1679,11 @@ async function openAdultResumeEditor() {
       catch(e){editButton.disabled=true;editButton.title=e.message;}
     }
     if(editButton)editButton.addEventListener('click',function(e){e.stopPropagation();openAdultEditor();});
+    const repairButton=document.getElementById('s8RepairNow');
+    if(repairButton){
+      repairButton.hidden=!editButton||editButton.disabled;
+      repairButton.onclick=()=>editButton.click();
+    }
     var historyButton = document.getElementById('mvuAdultMore');
     if (historyButton) historyButton.addEventListener('click', function () { historyOpen = !historyOpen; var area = document.getElementById('mvuHistoryArea'); if (area) area.hidden = !historyOpen; });
     var shellEl = document.getElementById('mvuAdultShell');
